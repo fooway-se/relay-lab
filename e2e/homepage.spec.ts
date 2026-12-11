@@ -244,6 +244,11 @@ test('maps in-flight event markers to the SVG delivery curve', async ({ page }) 
   await expect(eventToken).toHaveAttribute('data-motion-duration', '1000');
   await expect(eventToken.locator('[data-packet-body]')).toHaveCount(1);
   await expect(eventToken.locator('[data-packet-glyph]')).toHaveCount(1);
+  const packetRendersBehindNodes = await eventToken.evaluate((token) => {
+    const queueNode = token.ownerSVGElement?.querySelector('[data-node-id="queue"]');
+    return Boolean(queueNode && (token.compareDocumentPosition(queueNode) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  expect(packetRendersBehindNodes).toBe(true);
 
 });
 
@@ -272,6 +277,33 @@ test('keeps large producer counts within the SVG label', async ({ page }) => {
   await page.getByRole('button', { name: 'Svenska' }).click();
   await expect(detail).toContainText('webhooks');
   expect(await fitsInsideLabel()).toBe(true);
+});
+
+test('keeps large DLQ counts inside their SVG label', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('End');
+  await page.getByRole('slider', { name: 'Worker capacity' }).press('End');
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  for (let second = 0; second < 45; second += 1) {
+    await page.clock.fastForward(1_000);
+  }
+  const deadLetterCount = Number(await page.getByLabel('Dead-letter events').textContent());
+  expect(deadLetterCount).toBeGreaterThan(82);
+
+  await page.getByRole('button', { name: 'Svenska' }).click();
+  const detail = page.locator('[data-node-id="dead-letter"] [data-node-detail]');
+  await expect(detail).toContainText('i DLQ');
+  const fitsInsideLabel = await detail.evaluate((element) => {
+    const text = element as SVGTextElement;
+    const label = text.closest('g')?.querySelector('[data-node-label-box]') as SVGGraphicsElement | null;
+    if (!label) return false;
+    const textBounds = text.getBBox();
+    const labelBounds = label.getBBox();
+    return textBounds.x + textBounds.width <= labelBounds.x + labelBounds.width;
+  });
+  expect(fitsInsideLabel).toBe(true);
 });
 
 test('animates event packets along the delivery path and freezes when paused', async ({ page }) => {
@@ -324,7 +356,14 @@ test('shows retry, dead-letter, and replay transitions on their paths', async ({
     'M 850 160 C 810 270 710 300 600 220',
   );
 
-  for (let second = 0; second < 10; second += 1) {
+  await page.clock.fastForward(1_000);
+  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  await expect(eventToken).toHaveAttribute(
+    'data-motion-path',
+    'M 600 220 C 710 220 740 160 850 160',
+  );
+
+  for (let second = 0; second < 9; second += 1) {
     await page.clock.fastForward(1_000);
   }
   await expect(page.getByLabel('Dead-letter events')).toHaveText('3');
@@ -349,6 +388,12 @@ test('shows retry, dead-letter, and replay transitions on their paths', async ({
   await expect(replayedEvent).toHaveAttribute(
     'data-motion-path',
     'M 800 370 C 660 410 430 400 350 280',
+  );
+  await page.clock.fastForward(1_000);
+  await expect(replayedEvent).toHaveAttribute('data-status', 'delivering');
+  await expect(replayedEvent).toHaveAttribute(
+    'data-motion-path',
+    'M 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160',
   );
 });
 

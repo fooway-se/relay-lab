@@ -44,7 +44,7 @@ export function FlowCanvas({
     { id: 'queue', index: '02', label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal', x: 350, y: 280, labelX: 264, labelY: 182 },
     {
       id: 'workers', index: '03', label: copy.workers,
-      detail: `${workerCapacityPerSecond}/s ${copy.capacity} · ${retrying} ${copy.retrying}`,
+      detail: `${workerCapacityPerSecond}/s · ${retrying} ${copy.retryingShort}`,
       status: 'normal', x: 600, y: 220, labelX: 514, labelY: 122,
     },
     { id: 'receiver', index: '04', label: copy.receiver, detail: receiverLabel, status: receiverStatus, x: 850, y: 160, labelX: 764, labelY: 62 },

@@ -388,7 +388,7 @@ describe('stepSimulation', () => {
 
   it('retains the latest 100 completed events and archives older status totals', () => {
     const events = Array.from({ length: 102 }, (_, index) => {
-      const status = index % 2 === 0 ? 'delivered' : 'dead_letter';
+      const status: EventStatus = index % 2 === 0 ? 'delivered' : 'dead_letter';
 
       return {
         id: `evt-${String(index + 1).padStart(3, '0')}`,

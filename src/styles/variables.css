@@ -51,6 +51,8 @@
   --stroke-width: 2;
   --focus-width: 3px;
   --focus-offset: 2px;
+  --duration-event-flight: 1s;
+  --flow-track-dash: 0.25rem 0.25rem;
 
   --radius-sm: 0.5rem;
   --radius-md: 0.875rem;

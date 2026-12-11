@@ -21,6 +21,7 @@ export interface SimulatedEvent {
   readonly retryCount: number;
   readonly createdAtMs: number;
   readonly nextAttemptAtMs: number | null;
+  readonly deliveryCompletesAtMs: number | null;
   readonly history: readonly DeliveryAttempt[];
   readonly payload: Record<string, unknown>;
 }

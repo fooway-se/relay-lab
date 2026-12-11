@@ -11,6 +11,7 @@ interface StateOptions {
   workerCapacityPerSecond?: number;
   history?: readonly DeliveryAttempt[];
   retryCount?: number;
+  deliveryCompletesAtMs?: number | null;
 }
 
 function createState(
@@ -36,7 +37,7 @@ function createState(
         retryCount: options.retryCount ?? attempts,
         createdAtMs: 1_000,
         nextAttemptAtMs: options.nextAttemptAtMs ?? null,
-        deliveryCompletesAtMs: null,
+        deliveryCompletesAtMs: options.deliveryCompletesAtMs ?? null,
         history: options.history ?? [],
         payload: { orderId: 'order-1' },
       },

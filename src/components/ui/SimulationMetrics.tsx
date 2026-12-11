@@ -5,6 +5,7 @@ interface SimulationMetricsProps {
   queued: number;
   delivered: number;
   retrying: number;
+  delivering: number;
   deadLetter: number;
 }
 
@@ -13,6 +14,7 @@ export function SimulationMetrics({
   queued,
   delivered,
   retrying,
+  delivering,
   deadLetter,
 }: SimulationMetricsProps) {
   const metrics = [
@@ -20,6 +22,7 @@ export function SimulationMetrics({
     { label: 'Queued', accessibleName: 'Queued events', value: queued },
     { label: 'Delivered', accessibleName: 'Delivered events', value: delivered },
     { label: 'Retrying', accessibleName: 'Retrying events', value: retrying },
+    { label: 'Delivering', accessibleName: 'Delivering events', value: delivering },
     { label: 'Dead-letter', accessibleName: 'Dead-letter events', value: deadLetter },
   ];
 

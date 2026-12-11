@@ -3,6 +3,7 @@ import type { DeliveryAttempt, SimulatedEvent, SimulationAction, SimulationState
 
 const MAX_RETRIES = 3;
 const BASE_RETRY_DELAY_MS = 1_000;
+const DELIVERY_DURATION_MS = 1_000;
 const MAX_RATE_PER_SECOND = 8;
 const RATE_PER_SECOND = 1_000;
 const EVENT_TYPES = ['order.created', 'payment.received', 'inventory.updated'] as const;
@@ -20,33 +21,48 @@ function createEvent(id: number, createdAtMs: number): SimulatedEvent {
     retryCount: 0,
     createdAtMs,
     nextAttemptAtMs: null,
+    deliveryCompletesAtMs: null,
     history: [],
     payload: { sequence: id, source: 'RelayLab simulation' },
   };
 }
 
-function attemptDelivery(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
+function startDelivery(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
   const lastAttempt = event.history.at(-1);
-  const pendingAttempt =
+  const hasPendingAttempt =
     lastAttempt?.outcome === 'pending' && lastAttempt.attempt === event.attempts;
-  const attempts = pendingAttempt ? event.attempts : event.attempts + 1;
+  const attempts = hasPendingAttempt ? event.attempts : event.attempts + 1;
+  const history = hasPendingAttempt
+    ? event.history
+    : [...event.history, { attempt: attempts, atMs: state.nowMs, outcome: 'pending' as const }];
+
+  return {
+    ...event,
+    attempts,
+    history,
+    status: 'delivering',
+    nextAttemptAtMs: null,
+    deliveryCompletesAtMs: state.nowMs + DELIVERY_DURATION_MS,
+  };
+}
+
+function completeDelivery(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
   const outcome: DeliveryAttempt['outcome'] =
     state.receiverStatus === 'online' ? 'delivered' : 'failed';
-  const attempt = { attempt: attempts, atMs: state.nowMs, outcome };
-  const history = pendingAttempt
-    ? event.history.map((entry, index) =>
-        index === event.history.length - 1 ? attempt : entry,
-      )
-    : [...event.history, attempt];
+  const history = event.history.map((attempt, index) =>
+    index === event.history.length - 1
+      ? { ...attempt, atMs: state.nowMs, outcome }
+      : attempt,
+  );
 
   if (state.receiverStatus === 'online') {
     return {
       ...event,
-      attempts,
       retryCount: 0,
       history,
       status: 'delivered',
       nextAttemptAtMs: null,
+      deliveryCompletesAtMs: null,
     };
   }
 
@@ -55,14 +71,18 @@ function attemptDelivery(state: SimulationState, event: SimulatedEvent): Simulat
 
   return {
     ...event,
-    attempts,
     retryCount,
     history,
     status: retriesRemain ? 'retry_wait' : 'dead_letter',
     nextAttemptAtMs: retriesRemain
       ? state.nowMs + BASE_RETRY_DELAY_MS * 2 ** (retryCount - 1)
       : null,
+    deliveryCompletesAtMs: null,
   };
+}
+
+function attemptDelivery(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
+  return completeDelivery(state, startDelivery(state, event));
 }
 
 function replaceEvent(
@@ -118,6 +138,7 @@ export function stepSimulation(
               attempts: event.attempts + 1,
               retryCount: 0,
               nextAttemptAtMs: null,
+              deliveryCompletesAtMs: null,
               history: [
                 ...event.history,
                 { attempt: event.attempts + 1, atMs: state.nowMs, outcome: 'pending' },
@@ -155,7 +176,15 @@ export function stepSimulation(
         nextEventId,
         events: [...state.events, ...newEvents],
       };
-      const events = advancedState.events.map((event) => {
+      const completedEvents = advancedState.events.map((event) => {
+        const deliveryIsDue =
+          event.status === 'delivering' &&
+          event.deliveryCompletesAtMs !== null &&
+          event.deliveryCompletesAtMs <= nowMs;
+
+        return deliveryIsDue ? completeDelivery(advancedState, event) : event;
+      });
+      const events = completedEvents.map((event) => {
         const isQueued = event.status === 'queued';
         const retryIsDue =
           event.status === 'retry_wait' &&
@@ -167,7 +196,7 @@ export function stepSimulation(
         }
 
         workerBudget -= 1;
-        return attemptDelivery(advancedState, event);
+        return startDelivery(advancedState, event);
       });
 
       return { ...advancedState, events };

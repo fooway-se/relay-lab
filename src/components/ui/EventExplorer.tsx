@@ -12,12 +12,19 @@ function formatStatus(status: EventStatus): string {
   return status.replace('_', ' ');
 }
 
-function formatOutcome(outcome: DeliveryAttempt['outcome']): string {
+function formatOutcome(
+  outcome: DeliveryAttempt['outcome'],
+  eventStatus: EventStatus,
+): string {
   if (outcome === 'failed') {
     return 'Failed';
   }
 
-  return outcome === 'delivered' ? 'Delivered' : 'Queued';
+  if (outcome === 'delivered') {
+    return 'Delivered';
+  }
+
+  return eventStatus === 'delivering' ? 'In progress' : 'Queued';
 }
 
 export function EventExplorer({
@@ -109,7 +116,7 @@ export function EventExplorer({
                   {selectedEvent.history.map(({ attempt, atMs, outcome }, index) => (
                     <li className={styles.attempt} key={`${attempt}-${atMs}-${index}`}>
                       <strong>Attempt {attempt}</strong>
-                      <span>{formatOutcome(outcome)}</span>
+                      <span>{formatOutcome(outcome, selectedEvent.status)}</span>
                       <time>at {atMs / 1_000}s</time>
                     </li>
                   ))}

@@ -15,6 +15,11 @@ export default function App() {
   const queued = state.events.filter(({ status }) => status === 'queued').length;
   const delivered = state.events.filter(({ status }) => status === 'delivered').length;
   const retrying = state.events.filter(({ status }) => status === 'retry_wait').length;
+  const delivering = state.events.filter(({ status }) => status === 'delivering').length;
+  const flowEvents = [
+    ...state.events.filter(({ status }) => status === 'delivering').slice(-3),
+    ...state.events.filter(({ status }) => status === 'delivered').slice(-1),
+  ];
   const deadLetter = state.events.filter(({ status }) => status === 'dead_letter').length;
 
   useEffect(() => {
@@ -79,6 +84,7 @@ export default function App() {
             queued={queued}
             delivered={delivered}
             retrying={retrying}
+            delivering={delivering}
             deadLetter={deadLetter}
           />
           <section className={styles.flowPanel} aria-labelledby="flow-heading">
@@ -96,6 +102,9 @@ export default function App() {
               receiverStatus={state.receiverStatus}
               totalEvents={state.events.length}
               workerCapacityPerSecond={state.workerCapacityPerSecond}
+              delivering={delivering}
+              flowEvents={flowEvents}
+              isRunning={state.isRunning}
             />
           </section>
           <EventExplorer

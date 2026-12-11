@@ -15,6 +15,12 @@
   fill: var(--color-border);
 }
 
+.motionTrack {
+  stroke: var(--color-border);
+  stroke-dasharray: var(--flow-track-dash);
+  stroke-width: var(--border-width);
+}
+
 .nodeRect {
   fill: var(--color-surface);
   stroke: var(--color-border);
@@ -45,4 +51,42 @@
 .nodeDetail {
   fill: var(--color-muted);
   font-size: var(--font-size-xs);
+}
+
+
+.eventToken {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.eventToken[data-status='delivering'] {
+  animation: event-flight var(--duration-event-flight) linear both;
+}
+
+.eventToken[data-status='delivering'][data-running='false'] {
+  animation-play-state: paused;
+}
+
+.token {
+  fill: var(--color-accent);
+  stroke: var(--color-surface);
+  stroke-width: var(--stroke-width);
+}
+
+.eventToken[data-status='delivered'] .token {
+  fill: var(--color-success);
+}
+
+@keyframes event-flight {
+  to {
+    transform: translateX(75%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eventToken[data-status='delivering'] {
+    animation: none;
+    transform: translateX(75%);
+  }
 }

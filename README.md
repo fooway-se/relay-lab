@@ -2,35 +2,47 @@
 
 **A visual webhook reliability sandbox.**
 
-RelayLab is a browser-based demo for exploring how an integration flow behaves when a receiving service becomes slow or unavailable. Visitors can watch events move through a producer, queue, workers, and receiver, then observe retries and recovery.
+RelayLab is a browser-based simulation of an integration flow. It will show events moving through a producer, queue, workers, and receiver, including retries and recovery when the receiver becomes unavailable.
 
-## Project status
+## Status
 
-RelayLab is currently in the specification phase. The first release is planned as a client-side simulation with synthetic events; it will not send real webhook requests or require a backend.
+The project is in early implementation. The MVP runs entirely in the browser with synthetic events. It does not send real webhook requests and does not require a backend or database.
 
-## Planned features
+## Stack
 
-- Visual event flow: producer → queue → workers → receiver
-- Controls for incoming traffic and worker capacity
-- Receiver outage and recovery scenarios
-- Retry timing and a dead-letter queue (DLQ)
-- Event inspection with delivery history
-- Local run support through Docker
+- React 19 and TypeScript
+- Vite
+- pnpm, pinned in `package.json` with a committed lockfile
+- Vitest for simulation logic and Playwright for browser flows
+- Docker multi-stage build with Nginx serving the static app
 
-## Planned stack
+## Local development
 
-- TypeScript
-- React
-- Docker for local packaging and running
+Requirements: Node.js 22.12 or newer and pnpm 12.16.1.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+## Checks
+
+```sh
+pnpm typecheck
+pnpm test
+pnpm test:e2e
+pnpm build
+```
+
+## Docker
+
+```sh
+docker build -t relaylab .
+docker run --rm -p 8080:80 relaylab
+```
+
+Then open `http://localhost:8080`.
 
 ## Documentation
 
 - [Functional specification](docs/SPECS.md)
-
-## Development
-
-The application implementation and its setup instructions have not been added yet. Run and build commands will be documented here when the initial app is in place.
-
-## Scope
-
-The first release is a self-contained simulation. It will not connect to external webhook providers, store user data, or require accounts, API keys, or secrets.

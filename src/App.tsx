@@ -4,6 +4,7 @@ import { EventExplorer } from './components/ui/EventExplorer';
 import { SimulationControls } from './components/ui/SimulationControls';
 import { SimulationMetrics } from './components/ui/SimulationMetrics';
 import { initialSimulationState } from './simulation/initialState';
+import { estimateDeliveryDelay } from './simulation/estimateDeliveryDelay';
 import { stepSimulation } from './simulation/stepSimulation';
 import styles from './App.module.css';
 
@@ -21,6 +22,12 @@ export default function App() {
     ...state.events.filter(({ status }) => status === 'delivered').slice(-1),
   ];
   const deadLetter = state.events.filter(({ status }) => status === 'dead_letter').length;
+  const deliveryDelay = estimateDeliveryDelay({
+    queued,
+    incomingRatePerSecond: state.incomingRatePerSecond,
+    workerCapacityPerSecond: state.workerCapacityPerSecond,
+    receiverStatus: state.receiverStatus,
+  });
 
   useEffect(() => {
     if (!state.isRunning) {
@@ -86,6 +93,7 @@ export default function App() {
             retrying={retrying}
             delivering={delivering}
             deadLetter={deadLetter}
+            deliveryDelay={deliveryDelay}
           />
           <section className={styles.flowPanel} aria-labelledby="flow-heading">
             <div className={styles.flowHeader}>

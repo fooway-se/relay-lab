@@ -7,6 +7,7 @@ interface SimulationMetricsProps {
   retrying: number;
   delivering: number;
   deadLetter: number;
+  deliveryDelay: string;
 }
 
 export function SimulationMetrics({
@@ -16,14 +17,26 @@ export function SimulationMetrics({
   retrying,
   delivering,
   deadLetter,
+  deliveryDelay,
 }: SimulationMetricsProps) {
-  const metrics = [
+  const metrics: {
+    label: string;
+    accessibleName: string;
+    value: number | string;
+    description?: string;
+  }[] = [
     { label: 'Received', accessibleName: 'Events received', value: received },
     { label: 'Queued', accessibleName: 'Queued events', value: queued },
     { label: 'Delivered', accessibleName: 'Delivered events', value: delivered },
     { label: 'Retrying', accessibleName: 'Retrying events', value: retrying },
     { label: 'Delivering', accessibleName: 'Delivering events', value: delivering },
     { label: 'Dead-letter', accessibleName: 'Dead-letter events', value: deadLetter },
+    {
+      label: 'Est. delivery delay',
+      accessibleName: 'Estimated delivery delay',
+      value: deliveryDelay,
+      description: 'Based on queue depth and spare worker capacity.',
+    },
   ];
 
   return (
@@ -35,6 +48,7 @@ export function SimulationMetrics({
             <dd className={styles.value}>
               <output aria-label={metric.accessibleName}>{metric.value}</output>
             </dd>
+            {metric.description && <p className={styles.description}>{metric.description}</p>}
           </div>
         ))}
       </dl>

@@ -78,6 +78,8 @@ Show these metrics:
 - number of events in the DLQ;
 - estimated delivery delay.
 
+The estimate uses the current queue size divided by spare worker capacity (worker capacity minus incoming rate). It shows **Growing** when incoming traffic meets or exceeds capacity, **Receiver offline** during an outage, and **No capacity** when worker capacity is zero.
+
 When a visitor selects an event, show its ID, type, status, payload, and a timeline of attempts and status changes. An event in the DLQ can be manually replayed. The replay must appear in the timeline and count as a new attempt.
 
 ## 6. Rules and states

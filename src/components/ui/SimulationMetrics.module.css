@@ -32,3 +32,11 @@
   font-weight: 750;
   line-height: 1;
 }
+
+
+.description {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}

@@ -60,15 +60,9 @@ export default function App() {
   return (
     <main className={styles.app} lang={language === 'sv' ? 'sv' : 'en'}>
       <div className={styles.shell}>
-        <header className={styles.header}>
-          <a className={styles.brand} href="/" aria-label={copy.homeLabel}>
-            <span className={styles.mark} aria-hidden="true">
-              R
-            </span>
-            <span className={styles.brandName}>RelayLab</span>
-          </a>
-          <div className={styles.headerActions}>
-            <p className={styles.headerNote}>{copy.headerNote}</p>
+        <section className={styles.hero} aria-labelledby="page-title">
+          <div className={styles.heroTop}>
+            <p className={styles.eyebrow}>{copy.eyebrow}</p>
             <div className={styles.languageSwitch} role="group" aria-label={copy.languageLabel}>
               <button
                 className={styles.languageButton}
@@ -88,18 +82,11 @@ export default function App() {
               </button>
             </div>
           </div>
-        </header>
-
-        <section className={styles.hero} aria-labelledby="page-title">
-          <p className={styles.eyebrow}>{copy.eyebrow}</p>
           <h1 className={styles.title} id="page-title">
             RelayLab
           </h1>
           <p className={styles.tagline}>{copy.tagline}</p>
           <p className={styles.description}>{copy.description}</p>
-          <p className={styles.simulationNotice} role="note">
-            <strong>{copy.simulationOnlyLead}</strong> {copy.simulationOnlyBody}
-          </p>
         </section>
 
         <div className={styles.dashboard}>

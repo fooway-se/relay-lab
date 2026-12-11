@@ -3,13 +3,9 @@ import type { DeliveryAttempt, EventStatus, ReceiverStatus } from './simulation/
 export const translations = {
   en: {
     languageLabel: 'Language',
-    homeLabel: 'RelayLab home',
-    headerNote: 'Interactive webhook reliability sandbox',
     eyebrow: 'Integration reliability, made visible',
     tagline: 'A visual webhook reliability sandbox',
     description: 'Adjust traffic and worker capacity, trigger an outage, and watch the queue recover.',
-    simulationOnlyLead: 'Simulation only.',
-    simulationOnlyBody: 'Events run in this browser; no real webhook requests are sent.',
     controls: {
       heading: 'Simulation controls',
       receiverOnline: 'Receiver online',
@@ -111,13 +107,9 @@ export const translations = {
   },
   sv: {
     languageLabel: 'Språk',
-    homeLabel: 'RelayLab startsida',
-    headerNote: 'Interaktiv sandlåda för webhooks och driftsäkerhet',
     eyebrow: 'Integrationsflöden, synliggjorda',
     tagline: 'En visuell sandlåda för webhookars driftsäkerhet',
     description: 'Justera trafik och kapacitet, simulera ett avbrott och se kön återhämta sig.',
-    simulationOnlyLead: 'Endast simulering.',
-    simulationOnlyBody: 'Händelser körs i webbläsaren; inga riktiga webhook-anrop skickas.',
     controls: {
       heading: 'Simuleringskontroller',
       receiverOnline: 'Mottagare online',

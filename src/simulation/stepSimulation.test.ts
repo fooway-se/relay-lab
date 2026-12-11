@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EventStatus, ReceiverStatus, SimulationState } from './types';
+import type { DeliveryAttempt, EventStatus, ReceiverStatus, SimulationState } from './types';
 import { stepSimulation } from './stepSimulation';
 
 interface StateOptions {
@@ -9,6 +9,7 @@ interface StateOptions {
   isRunning?: boolean;
   incomingRatePerSecond?: number;
   workerCapacityPerSecond?: number;
+  history?: readonly DeliveryAttempt[];
 }
 
 function createState(
@@ -33,6 +34,7 @@ function createState(
         attempts,
         createdAtMs: 1_000,
         nextAttemptAtMs: options.nextAttemptAtMs ?? null,
+        history: options.history ?? [],
         payload: { orderId: 'order-1' },
       },
     ],
@@ -235,6 +237,29 @@ describe('stepSimulation', () => {
     expect(next.events).toHaveLength(3);
     expect(next.events.every(({ status }) => status === 'queued')).toBe(true);
     expect(next.events).not.toBe(state.events);
+  });
+
+
+  it('records a failed delivery attempt with its simulation time', () => {
+    const next = stepSimulation(createState(5_000, 0), {
+      type: 'ATTEMPT_DELIVERY',
+      eventId: 'evt-1',
+    });
+
+    expect(next.events[0].history).toEqual([
+      { attempt: 1, atMs: 5_000, outcome: 'failed' },
+    ]);
+  });
+
+  it('records a successful delivery attempt in the event timeline', () => {
+    const next = stepSimulation(
+      createState(6_000, 1, { receiverStatus: 'online' }),
+      { type: 'ATTEMPT_DELIVERY', eventId: 'evt-1' },
+    );
+
+    expect(next.events[0].history).toEqual([
+      { attempt: 2, atMs: 6_000, outcome: 'delivered' },
+    ]);
   });
 
 });

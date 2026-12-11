@@ -84,3 +84,22 @@ test('reset restores the initial simulation state', async ({ page }) => {
   await page.clock.fastForward(3_000);
   await expect(page.getByLabel('Events received')).toHaveText('3');
 });
+
+test('shows selected event details and delivery-attempt history', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+
+  const eventList = page.getByRole('region', { name: 'Recent events' });
+  const details = page.getByRole('region', { name: 'Event details' });
+  await eventList.getByRole('button', { name: /evt-002/ }).click({ timeout: 3_000 });
+  await expect(details).toContainText('payment.received');
+  await expect(details).toContainText('pay-731');
+
+  await eventList.getByRole('button', { name: /evt-001/ }).click();
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await page.clock.fastForward(1_000);
+
+  await expect(details).toContainText('Attempt 1');
+  await expect(details).toContainText('Failed');
+});

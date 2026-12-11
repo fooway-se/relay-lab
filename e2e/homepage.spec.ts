@@ -238,10 +238,13 @@ test('moves in-flight event markers along the SVG delivery curve', async ({ page
   const eventToken = page.locator('[data-event-id="evt-001"]');
   const motion = eventToken.locator('animateMotion');
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  await expect(motion).toHaveAttribute(
+    'path',
+    'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160',
+  );
+  await expect(motion).toHaveAttribute('rotate', 'auto');
   await expect(eventToken.locator('[data-packet-body]')).toHaveCount(1);
   await expect(eventToken.locator('[data-packet-glyph]')).toHaveCount(1);
-  await expect(motion).toHaveAttribute('path', 'M 600 220 C 710 220 740 160 850 160');
-  await expect(motion).toHaveAttribute('rotate', 'auto');
 
   const canvas = page.getByRole('img', { name: 'Webhook event flow' });
   expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(false);
@@ -249,6 +252,46 @@ test('moves in-flight event markers along the SVG delivery curve', async ({ page
   await page.getByRole('button', { name: 'Pause simulation' }).click();
   await expect(eventToken).toHaveAttribute('data-running', 'false');
   expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(true);
+});
+
+test('shows retry, dead-letter, and replay transitions on their paths', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+
+  const eventToken = page.locator('[data-event-id="evt-001"]');
+  await page.clock.fastForward(1_000);
+  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
+    'path',
+    'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160',
+  );
+
+  await page.clock.fastForward(1_000);
+  await expect(eventToken).toHaveAttribute('data-status', 'retry_wait');
+  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
+    'path',
+    'M 850 160 C 810 270 710 300 600 220',
+  );
+
+  for (let second = 0; second < 10; second += 1) {
+    await page.clock.fastForward(1_000);
+  }
+  await expect(page.getByLabel('Dead-letter events')).toHaveText('3');
+  await expect(eventToken).toHaveAttribute('data-status', 'dead_letter');
+  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
+    'path',
+    'M 850 160 C 900 220 870 330 800 370',
+  );
+
+  await page.getByRole('button', { name: 'Replay event' }).click();
+  await expect(eventToken).toHaveAttribute('data-status', 'queued');
+  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
+    'path',
+    'M 800 370 C 660 410 430 400 350 280',
+  );
 });
 
 test('animates in-flight events and freezes them when paused', async ({ page }) => {

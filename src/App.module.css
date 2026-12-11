@@ -95,6 +95,33 @@
   line-height: 1.7;
 }
 
+.simulationNotice {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.simulationNotice strong,
+.flowExplanation strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.flowExplanation {
+  max-width: var(--width-copy);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
 .dashboard {
   display: grid;
   gap: var(--space-4);

@@ -104,9 +104,9 @@ When the simulation is paused, scheduling, animation progress, and metrics are f
 
 ## 7. Copy and explanations
 
-The interface should briefly explain terms where they appear. For example: a queue holds events while the receiver is unavailable; retries make new delivery attempts after a delay; a DLQ collects events that need review or manual replay.
+The interface should briefly explain terms where they appear. For example: a queue holds events while the receiver is unavailable; retries make new delivery attempts after a delay; a DLQ collects events that need review or manual replay. RelayLab explains these terms near the flow diagram.
 
-The demo must be clearly labelled as a simulation. It must not imply that real services, message queues, or network requests are being used.
+A visible notice near the introduction identifies the demo as a browser simulation and states that it sends no real webhook requests. The demo must not imply that real services, message queues, or network requests are being used.
 
 ## 8. MVP scope
 

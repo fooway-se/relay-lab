@@ -63,6 +63,10 @@ export default function App() {
           <p className={styles.description}>
             Adjust traffic and worker capacity, trigger an outage, and watch the queue recover.
           </p>
+          <p className={styles.simulationNotice} role="note">
+            <strong>Simulation only.</strong> Events run in this browser; no real webhook requests
+            are sent.
+          </p>
         </section>
 
         <div className={styles.dashboard}>
@@ -114,6 +118,11 @@ export default function App() {
               flowEvents={flowEvents}
               isRunning={state.isRunning}
             />
+            <p className={styles.flowExplanation}>
+              A <strong>queue</strong> holds events while they wait for workers. <strong>Retries</strong>{' '}
+              make another delivery attempt after a failure. The <strong>dead-letter queue (DLQ)</strong>{' '}
+              holds events after they exhaust retries.
+            </p>
           </section>
           <EventExplorer
             events={state.events}

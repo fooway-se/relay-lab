@@ -80,6 +80,10 @@
   fill: var(--color-accent-strong);
 }
 
+.deadLetterLabel {
+  fill: var(--color-flow-purple);
+}
+
 .platformGlow {
   fill: var(--color-flow-halo);
   filter: var(--filter-flow-glow);

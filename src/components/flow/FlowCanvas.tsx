@@ -35,10 +35,10 @@ const motionRoutes: Record<FlowMotionRoute, string> = {
 };
 
 const motionDurations: Record<FlowMotionRoute, number> = {
-  delivery: 850,
-  retry: 650,
-  deadLetter: 650,
-  replay: 750,
+  delivery: 1_000,
+  retry: 800,
+  deadLetter: 1_000,
+  replay: 900,
 };
 
 function getMotionRoute(event: SimulatedEvent): FlowMotionRoute | null {
@@ -191,6 +191,14 @@ export function FlowCanvas({
         <text className={`${styles.routeLabel} ${styles.replayLabel}`} x="510" y="414">
           {copy.replayPathLabel}
         </text>
+        <text
+          className={`${styles.routeLabel} ${styles.deadLetterLabel}`}
+          x="820"
+          y="430"
+          textAnchor="middle"
+        >
+          {copy.deadLetterPathLabel}
+        </text>
         {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
         {flowEvents.map((event) => {
           const motionRoute = getMotionRoute(event);
@@ -207,6 +215,7 @@ export function FlowCanvas({
               data-status={event.status}
               data-running={isRunning}
               data-motion-path={motionPath}
+              data-motion-duration={motionRoute ? motionDurations[motionRoute] : undefined}
               key={event.id}
               transform={event.status === 'delivered' ? 'translate(850 160)' : undefined}
               aria-hidden="true"

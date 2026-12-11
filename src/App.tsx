@@ -16,6 +16,9 @@ export default function App() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     initialSimulationState.events[0]?.id ?? null,
   );
+  const latestDeadLetterEvent = [...state.events]
+    .reverse()
+    .find(({ status }) => status === 'dead_letter') ?? null;
   const queued = state.events.filter(({ status }) => status === 'queued').length;
   const delivered =
     state.archivedDelivered +
@@ -149,11 +152,36 @@ export default function App() {
                 isRunning={state.isRunning}
                 language={language}
               />
-              <p className={styles.flowExplanation}>
-                <strong>{copy.flow.queueLead}</strong> {copy.flow.queueExplanation}{' '}
-                <strong>{copy.flow.retryLead}</strong> {copy.flow.retryExplanation}{' '}
-                <strong>{copy.flow.deadLetterLead}</strong> {copy.flow.deadLetterExplanation}
-              </p>
+              <section className={styles.flowGuide} aria-label={copy.flow.lifecycleTitle}>
+                {[
+                  { number: '01', title: copy.flow.queueLead, text: copy.flow.queueExplanation },
+                  { number: '02', title: copy.flow.retryLead, text: copy.flow.retryExplanation },
+                  { number: '03', title: copy.flow.deadLetterLead, text: copy.flow.deadLetterExplanation },
+                ].map((step) => (
+                  <article className={styles.flowStep} key={step.number}>
+                    <h3 className={styles.flowStepTitle}>
+                      <span className={styles.flowStepNumber} aria-hidden="true">{step.number}</span>
+                      {step.title}
+                    </h3>
+                    <p className={styles.flowStepText}>{step.text}</p>
+                  </article>
+                ))}
+              </section>
+              {latestDeadLetterEvent && (
+                <div className={styles.flowReplay}>
+                  <p className={styles.flowReplayText}>{copy.flow.replayHelp}</p>
+                  <button
+                    className={styles.flowReplayButton}
+                    type="button"
+                    onClick={() => {
+                      setSelectedEventId(latestDeadLetterEvent.id);
+                      dispatch({ type: 'REPLAY_DEAD_LETTER', eventId: latestDeadLetterEvent.id });
+                    }}
+                  >
+                    {copy.flow.replayLatestAction(latestDeadLetterEvent.id)}
+                  </button>
+                </div>
+              )}
             </section>
           </div>
         </div>

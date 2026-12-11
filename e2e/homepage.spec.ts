@@ -279,7 +279,7 @@ test('animates event packets along the delivery path and freezes when paused', a
   await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
   await page.getByRole('button', { name: 'Start simulation' }).click();
 
-  const eventToken = page.locator('[data-event-id="evt-001"]');
+  const eventToken = page.locator('[data-event-id="evt-003"]');
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
   const position = () => eventToken.getAttribute('transform');
 
@@ -337,7 +337,12 @@ test('shows retry, dead-letter, and replay transitions on their paths', async ({
   await expect(flow).toContainText('After 3 retries → DLQ');
   const replayLatest = page.getByRole('button', { name: 'Replay latest · evt-003' });
   await expect(replayLatest).toBeVisible();
-  await replayLatest.click();
+  await page.getByRole('button', { name: 'Svenska' }).click();
+  const swedishFlow = page.getByRole('region', { name: 'Trafikflöde' });
+  await expect(swedishFlow).toContainText('När Retry tar slut → DLQ');
+  const swedishReplay = page.getByRole('button', { name: 'Replay senaste · evt-003' });
+  await expect(swedishReplay).toBeVisible();
+  await swedishReplay.click();
 
   const replayedEvent = page.locator('[data-event-id="evt-003"]');
   await expect(replayedEvent).toHaveAttribute('data-status', 'queued');
@@ -369,9 +374,9 @@ test('structures the delivery lifecycle and explains when events enter the DLQ',
 
   await expect(page.getByRole('note')).toHaveCount(0);
   const guide = page.getByRole('region', { name: 'Delivery lifecycle' });
-  await expect(guide.getByRole('heading', { name: 'Queue' })).toBeVisible();
-  await expect(guide.getByRole('heading', { name: 'Retry' })).toBeVisible();
-  await expect(guide.getByRole('heading', { name: 'Dead-letter queue (DLQ)' })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Dead-letter queue (DLQ)', exact: true })).toBeVisible();
   await expect(guide).toContainText('After 3 retries (4 failed delivery attempts), the event moves here.');
   await expect(page.getByRole('button', { name: /Replay latest/ })).toHaveCount(0);
 });

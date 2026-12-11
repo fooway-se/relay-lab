@@ -42,6 +42,25 @@ test('gives the delivery flow more canvas space on desktop', async ({ page }) =>
   expect(canvasBounds?.height).toBeGreaterThan((canvasBounds?.width ?? 0) * 0.25);
 });
 
+test('keeps flow node details inside their label cards', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+
+  const overflows = await page.locator('svg g[class*="node"]').evaluateAll((nodes) =>
+    nodes.flatMap((node) => {
+      const card = node.querySelector('rect');
+      const detail = node.querySelector('text:last-of-type');
+      if (!card || !detail) return ['missing node text or card'];
+
+      const cardBounds = card.getBBox();
+      const detailBounds = detail.getBBox();
+      const overflow = detailBounds.x + detailBounds.width - (cardBounds.x + cardBounds.width);
+      return overflow > 1 ? [`${detail.textContent}: ${overflow.toFixed(1)} units`] : [];
+    }),
+  );
+  expect(overflows).toEqual([]);
+});
+
 test('keeps the language switch compact', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');

@@ -36,6 +36,7 @@ function createState(
         retryCount: options.retryCount ?? attempts,
         createdAtMs: 1_000,
         nextAttemptAtMs: options.nextAttemptAtMs ?? null,
+        deliveryCompletesAtMs: null,
         history: options.history ?? [],
         payload: { orderId: 'order-1' },
       },
@@ -155,9 +156,19 @@ describe('stepSimulation', () => {
 
     expect(next.nowMs).toBe(6_000);
     expect(next.events[0]).toMatchObject({
+      status: 'delivering',
+      attempts: 2,
+      nextAttemptAtMs: null,
+      deliveryCompletesAtMs: 7_000,
+    });
+
+    const completed = stepSimulation(next, { type: 'TICK', dtMs: 1_000 });
+
+    expect(completed.events[0]).toMatchObject({
       status: 'delivered',
       attempts: 2,
       nextAttemptAtMs: null,
+      deliveryCompletesAtMs: null,
     });
   });
 
@@ -167,13 +178,14 @@ describe('stepSimulation', () => {
       nextAttemptAtMs: 6_000,
     });
 
-    const next = stepSimulation(state, { type: 'TICK', dtMs: 1_000 });
+    const started = stepSimulation(state, { type: 'TICK', dtMs: 1_000 });
+    const next = stepSimulation(started, { type: 'TICK', dtMs: 1_000 });
 
-    expect(next.nowMs).toBe(7_000);
+    expect(next.nowMs).toBe(8_000);
     expect(next.events[0]).toMatchObject({
       status: 'retry_wait',
       attempts: 2,
-      nextAttemptAtMs: 9_000,
+      nextAttemptAtMs: 10_000,
     });
   });
 
@@ -184,7 +196,7 @@ describe('stepSimulation', () => {
     });
 
     expect(next.events).toHaveLength(4);
-    expect(next.events.filter(({ status }) => status === 'delivered')).toHaveLength(2);
+    expect(next.events.filter(({ status }) => status === 'delivering')).toHaveLength(2);
     expect(next.events.filter(({ status }) => status === 'queued')).toHaveLength(2);
   });
 
@@ -315,14 +327,51 @@ describe('stepSimulation', () => {
       type: 'REPLAY_DEAD_LETTER',
       eventId: 'evt-1',
     });
-    const next = stepSimulation(replayed, { type: 'TICK', dtMs: 1_000 });
+    const started = stepSimulation(replayed, { type: 'TICK', dtMs: 1_000 });
+    const next = stepSimulation(started, { type: 'TICK', dtMs: 1_000 });
 
     expect(next.events[0]).toMatchObject({
       status: 'retry_wait',
       attempts: 5,
-      nextAttemptAtMs: 11_000,
-      history: [...history, { attempt: 5, atMs: 10_000, outcome: 'failed' }],
+      nextAttemptAtMs: 12_000,
+      history: [...history, { attempt: 5, atMs: 11_000, outcome: 'failed' }],
     });
+  });
+
+
+  it('shows a real in-flight attempt before resolving the receiver outcome', () => {
+    const state = createEmptyState(1, 1);
+    const started = stepSimulation(state, { type: 'TICK', dtMs: 1_000 });
+
+    expect(started.events[0]).toMatchObject({
+      status: 'delivering',
+      attempts: 1,
+      deliveryCompletesAtMs: 2_000,
+      history: [{ attempt: 1, atMs: 1_000, outcome: 'pending' }],
+    });
+
+    const completed = stepSimulation(started, { type: 'TICK', dtMs: 1_000 });
+
+    expect(completed.events[0]).toMatchObject({
+      status: 'delivered',
+      deliveryCompletesAtMs: null,
+      history: [{ attempt: 1, atMs: 2_000, outcome: 'delivered' }],
+    });
+  });
+
+  it('keeps in-flight attempts frozen while the simulation is paused', () => {
+    const state = createState(5_000, 1, {
+      isRunning: false,
+      receiverStatus: 'online',
+      eventStatus: 'delivering',
+      history: [{ attempt: 2, atMs: 5_000, outcome: 'pending' }],
+    });
+    const inFlight = {
+      ...state,
+      events: [{ ...state.events[0], deliveryCompletesAtMs: 6_000 }],
+    };
+
+    expect(stepSimulation(inFlight, { type: 'TICK', dtMs: 1_000 })).toBe(inFlight);
   });
 
 });

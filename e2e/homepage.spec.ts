@@ -18,7 +18,8 @@ test('recovers queued events after a receiver outage', async ({ page }) => {
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('button', { name: 'Pause simulation' })).toBeVisible();
   await page.clock.fastForward(1_000);
-  await expect(page.getByLabel('Retrying events')).toHaveText('3');
+  await expect(page.getByLabel('Delivering events')).toHaveText('3');
+  await expect(page.getByLabel('Retrying events')).toHaveText('0');
 
   await page.getByRole('button', { name: 'Restore receiver' }).click();
   await expect(page.getByText('Receiver online', { exact: true })).toBeVisible();
@@ -54,7 +55,8 @@ test('shows queue growth when incoming traffic exceeds worker capacity', async (
 
   await expect(page.getByLabel('Events received')).toHaveText('11');
   await expect(page.getByLabel('Queued events')).toHaveText('9');
-  await expect(page.getByLabel('Retrying events')).toHaveText('2');
+  await expect(page.getByLabel('Retrying events')).toHaveText('0');
+  await expect(page.getByLabel('Delivering events')).toHaveText('2');
 });
 
 test('reset restores the initial simulation state', async ({ page }) => {
@@ -99,6 +101,7 @@ test('shows selected event details and delivery-attempt history', async ({ page 
   await page.getByRole('button', { name: 'Take receiver offline' }).click();
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await page.clock.fastForward(1_000);
+  await page.clock.fastForward(1_000);
 
   await expect(details).toContainText('Attempt 1');
   await expect(details).toContainText('Failed');
@@ -111,7 +114,7 @@ test('replays an event from the dead-letter queue', async ({ page }) => {
   await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
   await page.getByRole('button', { name: 'Take receiver offline' }).click();
   await page.getByRole('button', { name: 'Start simulation' }).click();
-  for (let second = 0; second < 8; second += 1) {
+  for (let second = 0; second < 12; second += 1) {
     await page.clock.fastForward(1_000);
   }
   await expect(page.getByLabel('Dead-letter events')).toHaveText('3');
@@ -128,6 +131,29 @@ test('replays an event from the dead-letter queue', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Restore receiver' }).click();
   await page.clock.fastForward(1_000);
+  await page.clock.fastForward(1_000);
   await expect(details).toContainText('Delivered');
   await expect(page.getByLabel('Delivered events')).toHaveText('1');
+});
+
+
+test('animates in-flight events and freezes them when paused', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await page.clock.fastForward(1_000);
+
+  const eventToken = page.locator('[data-event-id="evt-001"]');
+  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  await expect(eventToken).toHaveAttribute('data-running', 'true');
+
+  await page.getByRole('button', { name: 'Pause simulation' }).click();
+  await expect(eventToken).toHaveAttribute('data-running', 'false');
+  await page.clock.fastForward(1_000);
+  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await page.clock.fastForward(1_000);
+  await expect(eventToken).toHaveAttribute('data-status', 'delivered');
 });

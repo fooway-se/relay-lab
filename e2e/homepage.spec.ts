@@ -28,6 +28,9 @@ test('fits the language switch and primary controls in a mobile viewport', async
   expect(widths.content).toBeLessThanOrEqual(widths.viewport);
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Run outage scenario' })).toBeVisible();
+  const mobileFlow = page.getByRole('list', { name: 'Webhook event flow' });
+  await expect(mobileFlow).toBeVisible();
+  await expect(mobileFlow.getByRole('listitem')).toHaveCount(4);
 });
 
 test('shows the RelayLab sandbox entry point', async ({ page }) => {

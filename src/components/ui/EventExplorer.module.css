@@ -185,3 +185,27 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+
+.replayButton {
+  justify-self: start;
+  min-height: var(--size-control-height);
+  padding-inline: var(--space-4);
+  border: var(--border-width) solid var(--color-accent-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-surface);
+  background: var(--color-accent-strong);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.replayButton:hover {
+  background: var(--color-accent);
+}
+
+.replayButton:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}

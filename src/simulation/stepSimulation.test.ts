@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DeliveryAttempt, EventStatus, ReceiverStatus, SimulationAction, SimulationState } from './types';
+import type { DeliveryAttempt, EventStatus, ReceiverStatus, SimulationState } from './types';
 import { stepSimulation } from './stepSimulation';
 
 interface StateOptions {
@@ -10,6 +10,7 @@ interface StateOptions {
   incomingRatePerSecond?: number;
   workerCapacityPerSecond?: number;
   history?: readonly DeliveryAttempt[];
+  retryCount?: number;
 }
 
 function createState(
@@ -32,6 +33,7 @@ function createState(
         eventType: 'order.created',
         status: options.eventStatus ?? 'queued',
         attempts,
+        retryCount: options.retryCount ?? attempts,
         createdAtMs: 1_000,
         nextAttemptAtMs: options.nextAttemptAtMs ?? null,
         history: options.history ?? [],
@@ -277,7 +279,7 @@ describe('stepSimulation', () => {
     const next = stepSimulation(state, {
       type: 'REPLAY_DEAD_LETTER',
       eventId: 'evt-1',
-    } as unknown as SimulationAction);
+    });
 
     expect(next.events[0]).toMatchObject({
       status: 'queued',
@@ -292,7 +294,7 @@ describe('stepSimulation', () => {
     const next = stepSimulation(state, {
       type: 'REPLAY_DEAD_LETTER',
       eventId: 'evt-1',
-    } as unknown as SimulationAction);
+    });
 
     expect(next).toBe(state);
   });
@@ -312,7 +314,7 @@ describe('stepSimulation', () => {
     const replayed = stepSimulation(state, {
       type: 'REPLAY_DEAD_LETTER',
       eventId: 'evt-1',
-    } as unknown as SimulationAction);
+    });
     const next = stepSimulation(replayed, { type: 'TICK', dtMs: 1_000 });
 
     expect(next.events[0]).toMatchObject({

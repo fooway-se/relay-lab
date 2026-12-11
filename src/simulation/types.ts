@@ -10,7 +10,7 @@ export type EventStatus =
 export interface DeliveryAttempt {
   readonly attempt: number;
   readonly atMs: number;
-  readonly outcome: 'failed' | 'delivered';
+  readonly outcome: 'pending' | 'failed' | 'delivered';
 }
 
 export interface SimulatedEvent {
@@ -18,6 +18,7 @@ export interface SimulatedEvent {
   readonly eventType: string;
   readonly status: EventStatus;
   readonly attempts: number;
+  readonly retryCount: number;
   readonly createdAtMs: number;
   readonly nextAttemptAtMs: number | null;
   readonly history: readonly DeliveryAttempt[];
@@ -43,5 +44,6 @@ export type SimulationAction =
   | { readonly type: 'SET_RECEIVER_STATUS'; readonly status: ReceiverStatus }
   | { readonly type: 'SET_INCOMING_RATE'; readonly value: number }
   | { readonly type: 'SET_WORKER_CAPACITY'; readonly value: number }
+  | { readonly type: 'REPLAY_DEAD_LETTER'; readonly eventId: string }
   | { readonly type: 'ATTEMPT_DELIVERY'; readonly eventId: string }
   | { readonly type: 'TICK'; readonly dtMs: number };

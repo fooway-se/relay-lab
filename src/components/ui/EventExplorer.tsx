@@ -1,24 +1,30 @@
-import type { EventStatus, SimulatedEvent } from '../../simulation/types';
+import type { DeliveryAttempt, EventStatus, SimulatedEvent } from '../../simulation/types';
 import styles from './EventExplorer.module.css';
 
 interface EventExplorerProps {
   readonly events: readonly SimulatedEvent[];
   readonly selectedEventId: string | null;
   readonly onSelectEvent: (eventId: string) => void;
+  readonly onReplayEvent: (eventId: string) => void;
 }
 
 function formatStatus(status: EventStatus): string {
   return status.replace('_', ' ');
 }
 
-function formatOutcome(outcome: 'failed' | 'delivered'): string {
-  return outcome === 'failed' ? 'Failed' : 'Delivered';
+function formatOutcome(outcome: DeliveryAttempt['outcome']): string {
+  if (outcome === 'failed') {
+    return 'Failed';
+  }
+
+  return outcome === 'delivered' ? 'Delivered' : 'Queued';
 }
 
 export function EventExplorer({
   events,
   selectedEventId,
   onSelectEvent,
+  onReplayEvent,
 }: EventExplorerProps) {
   const recentEvents = [...events].reverse().slice(0, 8);
   const selectedEvent = events.find(({ id }) => id === selectedEventId);
@@ -84,6 +90,15 @@ export function EventExplorer({
                 <dd>{selectedEvent.attempts}</dd>
               </div>
             </dl>
+            {selectedEvent.status === 'dead_letter' && (
+              <button
+                className={styles.replayButton}
+                type="button"
+                onClick={() => onReplayEvent(selectedEvent.id)}
+              >
+                Replay event
+              </button>
+            )}
 
             <section className={styles.subsection} aria-labelledby="attempts-heading">
               <h3 className={styles.subheading} id="attempts-heading">

@@ -1,5 +1,5 @@
 import { createInitialSimulationState } from './initialState';
-import type { SimulatedEvent, SimulationAction, SimulationState } from './types';
+import type { DeliveryAttempt, SimulatedEvent, SimulationAction, SimulationState } from './types';
 
 const MAX_RETRIES = 3;
 const BASE_RETRY_DELAY_MS = 1_000;
@@ -17,6 +17,7 @@ function createEvent(id: number, createdAtMs: number): SimulatedEvent {
     eventType: EVENT_TYPES[(id - 1) % EVENT_TYPES.length],
     status: 'queued',
     attempts: 0,
+    retryCount: 0,
     createdAtMs,
     nextAttemptAtMs: null,
     history: [],
@@ -25,36 +26,41 @@ function createEvent(id: number, createdAtMs: number): SimulatedEvent {
 }
 
 function attemptDelivery(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
-  const attempts = event.attempts + 1;
-
-  const history = [
-    ...event.history,
-    {
-      attempt: attempts,
-      atMs: state.nowMs,
-      outcome: state.receiverStatus === 'online' ? ('delivered' as const) : ('failed' as const),
-    },
-  ];
+  const lastAttempt = event.history.at(-1);
+  const pendingAttempt =
+    lastAttempt?.outcome === 'pending' && lastAttempt.attempt === event.attempts;
+  const attempts = pendingAttempt ? event.attempts : event.attempts + 1;
+  const outcome: DeliveryAttempt['outcome'] =
+    state.receiverStatus === 'online' ? 'delivered' : 'failed';
+  const attempt = { attempt: attempts, atMs: state.nowMs, outcome };
+  const history = pendingAttempt
+    ? event.history.map((entry, index) =>
+        index === event.history.length - 1 ? attempt : entry,
+      )
+    : [...event.history, attempt];
 
   if (state.receiverStatus === 'online') {
     return {
       ...event,
       attempts,
+      retryCount: 0,
       history,
       status: 'delivered',
       nextAttemptAtMs: null,
     };
   }
 
-  const retriesRemain = attempts <= MAX_RETRIES;
+  const retryCount = event.retryCount + 1;
+  const retriesRemain = retryCount <= MAX_RETRIES;
 
   return {
     ...event,
     attempts,
+    retryCount,
     history,
     status: retriesRemain ? 'retry_wait' : 'dead_letter',
     nextAttemptAtMs: retriesRemain
-      ? state.nowMs + BASE_RETRY_DELAY_MS * 2 ** (attempts - 1)
+      ? state.nowMs + BASE_RETRY_DELAY_MS * 2 ** (retryCount - 1)
       : null,
   };
 }
@@ -70,10 +76,16 @@ function replaceEvent(
     return state;
   }
 
+  const updatedEvent = update(event);
+
+  if (updatedEvent === event) {
+    return state;
+  }
+
   return {
     ...state,
     events: state.events.map((currentEvent) =>
-      currentEvent.id === eventId ? update(event) : currentEvent,
+      currentEvent.id === eventId ? updatedEvent : currentEvent,
     ),
   };
 }
@@ -97,6 +109,22 @@ export function stepSimulation(
       return { ...state, incomingRatePerSecond: clampRate(action.value) };
     case 'SET_WORKER_CAPACITY':
       return { ...state, workerCapacityPerSecond: clampRate(action.value) };
+    case 'REPLAY_DEAD_LETTER':
+      return replaceEvent(state, action.eventId, (event) =>
+        event.status === 'dead_letter'
+          ? {
+              ...event,
+              status: 'queued',
+              attempts: event.attempts + 1,
+              retryCount: 0,
+              nextAttemptAtMs: null,
+              history: [
+                ...event.history,
+                { attempt: event.attempts + 1, atMs: state.nowMs, outcome: 'pending' },
+              ],
+            }
+          : event,
+      );
     case 'ATTEMPT_DELIVERY':
       return replaceEvent(state, action.eventId, (event) =>
         event.status === 'queued' ? attemptDelivery(state, event) : event,

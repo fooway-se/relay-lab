@@ -102,6 +102,9 @@ export default function App() {
             events={state.events}
             selectedEventId={selectedEventId}
             onSelectEvent={setSelectedEventId}
+            onReplayEvent={(eventId) =>
+              dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })
+            }
           />
         </div>
       </div>

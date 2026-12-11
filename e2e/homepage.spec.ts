@@ -241,6 +241,7 @@ test('maps in-flight event markers to the SVG delivery curve', async ({ page }) 
     'data-motion-path',
     'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160',
   );
+  await expect(eventToken).toHaveAttribute('data-motion-duration', '1000');
   await expect(eventToken.locator('[data-packet-body]')).toHaveCount(1);
   await expect(eventToken.locator('[data-packet-glyph]')).toHaveCount(1);
 
@@ -332,10 +333,15 @@ test('shows retry, dead-letter, and replay transitions on their paths', async ({
     'data-motion-path',
     'M 850 160 C 900 220 870 330 800 370',
   );
+  const flow = page.getByRole('region', { name: 'Live traffic flow' });
+  await expect(flow).toContainText('After 3 retries → DLQ');
+  const replayLatest = page.getByRole('button', { name: 'Replay latest · evt-003' });
+  await expect(replayLatest).toBeVisible();
+  await replayLatest.click();
 
-  await page.getByRole('button', { name: 'Replay event' }).click();
-  await expect(eventToken).toHaveAttribute('data-status', 'queued');
-  await expect(eventToken).toHaveAttribute(
+  const replayedEvent = page.locator('[data-event-id="evt-003"]');
+  await expect(replayedEvent).toHaveAttribute('data-status', 'queued');
+  await expect(replayedEvent).toHaveAttribute(
     'data-motion-path',
     'M 800 370 C 660 410 430 400 350 280',
   );
@@ -358,13 +364,16 @@ test('estimates delivery delay from queue, rates, capacity, and receiver status'
   await expect(estimate).toHaveText('No capacity');
 });
 
-test('explains delivery terms without a simulation notice', async ({ page }) => {
+test('structures the delivery lifecycle and explains when events enter the DLQ', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('note')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Live traffic flow' })).toContainText(
-    'A queue holds events while they wait for workers. Retries make another delivery attempt after a failure. The dead-letter queue (DLQ) holds events after they exhaust retries.',
-  );
+  const guide = page.getByRole('region', { name: 'Delivery lifecycle' });
+  await expect(guide.getByRole('heading', { name: 'Queue' })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Retry' })).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Dead-letter queue (DLQ)' })).toBeVisible();
+  await expect(guide).toContainText('After 3 retries (4 failed delivery attempts), the event moves here.');
+  await expect(page.getByRole('button', { name: /Replay latest/ })).toHaveCount(0);
 });
 
 
@@ -404,7 +413,7 @@ test('switches the complete interface between English and Swedish', async ({ pag
   const eventList = page.getByRole('region', { name: 'Senaste händelser' });
   await expect(eventList.getByRole('button', { name: /evt-001.*I kö/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Händelsedetaljer' })).toContainText('Leveransförsök');
-  await expect(page.getByRole('region', { name: 'Trafikflöde' })).toContainText('Kön håller händelser');
+  await expect(page.getByRole('region', { name: 'Trafikflöde' })).toContainText('Händelser väntar här');
 
   await page.getByRole('button', { name: 'Stäng av mottagaren' }).click();
   await page.getByRole('button', { name: 'Starta simulering' }).click();

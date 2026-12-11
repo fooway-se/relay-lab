@@ -54,3 +54,7 @@ docker run --rm -p 8080:80 relaylab
 ```
 
 Then open `http://localhost:8080`.
+
+## License
+
+RelayLab is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).

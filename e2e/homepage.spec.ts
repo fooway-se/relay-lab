@@ -48,8 +48,8 @@ test('keeps flow node details inside their label cards', async ({ page }) => {
 
   const overflows = await page.locator('svg g[class*="node"]').evaluateAll((nodes) =>
     nodes.flatMap((node) => {
-      const card = node.querySelector('rect');
-      const detail = node.querySelector('text:last-of-type');
+      const card = node.querySelector('rect') as SVGGraphicsElement | null;
+      const detail = node.querySelector('text:last-of-type') as SVGGraphicsElement | null;
       if (!card || !detail) return ['missing node text or card'];
 
       const cardBounds = card.getBBox();
@@ -238,7 +238,7 @@ test('moves in-flight event markers along the SVG delivery curve', async ({ page
   const eventToken = page.locator('[data-event-id="evt-001"]');
   const motion = eventToken.locator('animateMotion');
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
-  await expect(motion).toHaveAttribute('path', 'M 600 220 C 690 220 740 160 850 160');
+  await expect(motion).toHaveAttribute('path', 'M 600 220 C 710 220 740 160 850 160');
 
   const canvas = page.getByRole('img', { name: 'Webhook event flow' });
   expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(false);

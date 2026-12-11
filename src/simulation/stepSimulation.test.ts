@@ -236,6 +236,78 @@ describe('stepSimulation', () => {
     expect(next.workerCapacityPerSecond).toBe(5);
   });
 
+  it('starts a five-second receiver outage and starts the simulation', () => {
+    const state = { ...createEmptyState(0, 0), nowMs: 2_500, isRunning: false };
+    const next = stepSimulation(state, { type: 'START_OUTAGE_SCENARIO' });
+
+    expect(next).toMatchObject({
+      nowMs: 2_500,
+      isRunning: true,
+      receiverStatus: 'offline',
+      outageRecoveryAtMs: 7_500,
+    });
+  });
+
+  it('automatically restores the receiver at the five-second deadline', () => {
+    const started = stepSimulation(createEmptyState(0, 0), {
+      type: 'START_OUTAGE_SCENARIO',
+    });
+    const beforeRecovery = stepSimulation(started, { type: 'TICK', dtMs: 4_999 });
+
+    expect(beforeRecovery).toMatchObject({
+      nowMs: 4_999,
+      receiverStatus: 'offline',
+      outageRecoveryAtMs: 5_000,
+    });
+
+    const recovered = stepSimulation(beforeRecovery, { type: 'TICK', dtMs: 1 });
+
+    expect(recovered).toMatchObject({
+      nowMs: 5_000,
+      receiverStatus: 'online',
+      outageRecoveryAtMs: null,
+    });
+  });
+
+  it('freezes outage recovery while the simulation is paused', () => {
+    const started = stepSimulation(createEmptyState(0, 0), {
+      type: 'START_OUTAGE_SCENARIO',
+    });
+    const paused = stepSimulation(started, { type: 'PAUSE' });
+    const tickWhilePaused = stepSimulation(paused, { type: 'TICK', dtMs: 5_000 });
+
+    expect(tickWhilePaused).toBe(paused);
+    expect(tickWhilePaused).toMatchObject({
+      receiverStatus: 'offline',
+      outageRecoveryAtMs: 5_000,
+    });
+  });
+
+  it('cancels automatic recovery when the receiver is changed manually', () => {
+    const started = stepSimulation(createEmptyState(0, 0), {
+      type: 'START_OUTAGE_SCENARIO',
+    });
+    const restoredManually = stepSimulation(started, {
+      type: 'SET_RECEIVER_STATUS',
+      status: 'online',
+    });
+
+    expect(restoredManually).toMatchObject({
+      receiverStatus: 'online',
+      outageRecoveryAtMs: null,
+    });
+  });
+
+  it('clears the outage scenario on reset', () => {
+    const started = stepSimulation(createEmptyState(0, 0), {
+      type: 'START_OUTAGE_SCENARIO',
+    });
+
+    const reset = stepSimulation(started, { type: 'RESET' });
+
+    expect(reset.outageRecoveryAtMs).toBeNull();
+  });
+
   it('resets the clock, controls, receiver, counters, and event list to defaults', () => {
     const state = createState(9_000, 2, {
       receiverStatus: 'offline',

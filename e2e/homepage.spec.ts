@@ -242,3 +242,26 @@ test('switches the complete interface between English and Swedish', async ({ pag
   await expect(page.getByRole('heading', { name: 'Simulation controls' })).toBeVisible();
   await expect(page.getByLabel('Events received')).toHaveText(receivedCount ?? '');
 });
+
+
+test('runs a bilingual outage scenario that recovers after five simulated seconds', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+
+  const controls = page.getByRole('region', { name: 'Simulation controls' });
+  await expect(controls.getByRole('button', { name: 'Run outage scenario' })).toBeVisible({ timeout: 3_000 });
+
+  const languages = page.getByRole('group', { name: 'Language' });
+  await languages.getByRole('button', { name: 'Svenska' }).click();
+  const swedishControls = page.getByRole('region', { name: 'Simuleringskontroller' });
+  await swedishControls.getByRole('button', { name: 'Kör avbrottsscenario' }).click();
+  await expect(swedishControls.getByText('Avbrottsscenariot pågår; återställning om 5 s.')).toBeVisible();
+  await expect(swedishControls.getByText('Mottagare offline', { exact: true })).toBeVisible();
+  await expect(swedishControls.getByRole('button', { name: 'Pausa simulering' })).toBeVisible();
+
+  await page.clock.fastForward(4_000);
+  await expect(swedishControls.getByText('Avbrottsscenariot pågår; återställning om 1 s.')).toBeVisible();
+  await page.clock.fastForward(1_000);
+  await expect(swedishControls.getByText('Mottagare online', { exact: true })).toBeVisible();
+  await expect(swedishControls.getByText(/Avbrottsscenariot pågår/)).toHaveCount(0);
+});

@@ -22,8 +22,19 @@ export default function App() {
     state.events.filter(({ status }) => status === 'delivered').length;
   const retrying = state.events.filter(({ status }) => status === 'retry_wait').length;
   const delivering = state.events.filter(({ status }) => status === 'delivering').length;
+  const activeFlowEvents = state.events
+    .filter(({ status }) => status === 'delivering' || status === 'retry_wait' || status === 'dead_letter')
+    .slice(-3);
+  const replayedFlowEvents = state.events
+    .filter((event) =>
+      event.status === 'queued' &&
+      event.attempts > 0 &&
+      event.history.at(-1)?.outcome === 'pending',
+    )
+    .slice(-1);
   const flowEvents = [
-    ...state.events.filter(({ status }) => status === 'delivering').slice(-3),
+    ...activeFlowEvents,
+    ...replayedFlowEvents,
     ...state.events.filter(({ status }) => status === 'delivered').slice(-1),
   ];
   const deadLetter =

@@ -40,13 +40,44 @@
   opacity: 0.55;
 }
 
-.deadLetterRoute {
+.retryRoute,
+.deadLetterRoute,
+.replayRoute {
   fill: none;
-  stroke: var(--color-flow-purple);
-  stroke-dasharray: 9 10;
   stroke-linecap: round;
   stroke-width: 3;
-  opacity: 0.8;
+}
+
+.retryRoute {
+  stroke: var(--color-warning);
+  stroke-dasharray: 8 10;
+  opacity: 0.82;
+}
+
+.deadLetterRoute {
+  stroke: var(--color-flow-purple);
+  stroke-dasharray: 9 10;
+  opacity: 0.9;
+}
+
+.replayRoute {
+  stroke: var(--color-accent-strong);
+  stroke-dasharray: 3 10;
+  opacity: 0.58;
+}
+
+.routeLabel {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.retryLabel {
+  fill: var(--color-warning);
+}
+
+.replayLabel {
+  fill: var(--color-accent-strong);
 }
 
 .platformGlow {
@@ -130,15 +161,48 @@
   pointer-events: none;
 }
 
-.token {
-  fill: var(--color-accent);
-  stroke: var(--color-surface);
-  stroke-width: var(--stroke-width);
+.tokenHalo {
+  fill: var(--color-flow-halo);
   filter: var(--filter-flow-glow);
 }
 
-.eventToken[data-status='delivered'] .token {
-  fill: var(--color-success);
+.tokenBody {
+  fill: var(--color-canvas-card);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  filter: var(--filter-flow-glow);
+}
+
+.tokenGlyph {
+  fill: none;
+  stroke: var(--color-accent-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.eventToken[data-status='retry_wait'] .tokenBody {
+  stroke: var(--color-warning);
+}
+
+.eventToken[data-status='retry_wait'] .tokenGlyph {
+  stroke: var(--color-warning);
+}
+
+.eventToken[data-status='dead_letter'] .tokenBody {
+  stroke: var(--color-flow-purple);
+}
+
+.eventToken[data-status='dead_letter'] .tokenGlyph {
+  stroke: var(--color-flow-purple);
+}
+
+.eventToken[data-status='delivered'] .tokenBody {
+  stroke: var(--color-success);
+}
+
+.eventToken[data-status='delivered'] .tokenGlyph {
+  stroke: var(--color-success);
 }
 
 .mobileFlow {

@@ -20,8 +20,9 @@ interface FlowCanvasProps {
 }
 
 const deliveryRoute = 'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160';
-const deadLetterRoute = 'M 600 220 C 690 250 685 370 800 370';
-const deliverySegment = 'M 600 220 C 710 220 740 160 850 160';
+const retryRoute = 'M 850 160 C 810 270 710 300 600 220';
+const deadLetterRoute = 'M 850 160 C 900 220 870 330 800 370';
+const replayRoute = 'M 800 370 C 660 410 430 400 350 280';
 
 export function FlowCanvas({
   queued,
@@ -59,8 +60,8 @@ export function FlowCanvas({
   const copy = translations[language].flow;
   const receiverLabel = receiverStatus === 'online' ? copy.receiverOnlineShort : copy.receiverOfflineShort;
   const description = language === 'en'
-    ? `${totalEvents} events flow from the producer through a queue and workers to a ${receiverLabel} receiver. ${delivering} deliveries are in progress. ${delivered} delivered and ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.markers}`
-    : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.markers}`;
+    ? `${totalEvents} events flow from the producer through a queue and workers to a ${receiverLabel} receiver. ${delivering} deliveries are in progress; ${retrying} ${copy.retryingShort}. ${delivered} delivered and ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.lifecycleDescription} ${copy.markers}`
+    : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${retrying} ${copy.retryingShort}. ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.lifecycleDescription} ${copy.markers}`;
   const nodes: FlowNodeData[] = [
     { id: 'producer', index: '01', label: copy.producer, detail: `${totalEvents} ${copy.eventsReceived}`, status: 'normal', x: 110, y: 340, labelX: 24, labelY: 242 },
     { id: 'queue', index: '02', label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal', x: 350, y: 280, labelX: 264, labelY: 182 },
@@ -98,10 +99,31 @@ export function FlowCanvas({
         <path className={styles.routeGlow} d={deliveryRoute} aria-hidden="true" />
         <path className={styles.route} d={deliveryRoute} aria-hidden="true" />
         <path className={styles.motionTrack} d={deliveryRoute} aria-hidden="true" />
+        <path className={styles.retryRoute} d={retryRoute} aria-hidden="true" />
         <path className={styles.deadLetterRoute} d={deadLetterRoute} aria-hidden="true" />
+        <path className={styles.replayRoute} d={replayRoute} aria-hidden="true" />
+        <text className={`${styles.routeLabel} ${styles.retryLabel}`} x="690" y="252">
+          {copy.retryPathLabel}
+        </text>
+        <text className={`${styles.routeLabel} ${styles.replayLabel}`} x="510" y="414">
+          {copy.replayPathLabel}
+        </text>
         {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
         {flowEvents.map((event) => {
-          const isDelivering = event.status === 'delivering';
+          const replayingEvent =
+            event.status === 'queued' &&
+            event.attempts > 0 &&
+            event.history.at(-1)?.outcome === 'pending';
+          const motionPath =
+            event.status === 'delivering'
+              ? deliveryRoute
+              : event.status === 'retry_wait'
+                ? retryRoute
+                : event.status === 'dead_letter'
+                  ? deadLetterRoute
+                  : replayingEvent
+                    ? replayRoute
+                    : null;
 
           return (
             <g
@@ -110,23 +132,22 @@ export function FlowCanvas({
               data-status={event.status}
               data-running={isRunning}
               key={event.id}
+              transform={event.status === 'delivered' ? 'translate(850 160)' : undefined}
               aria-hidden="true"
             >
               <title>{event.id}: {formatEventStatus(event.status, language)}</title>
-              <circle
-                className={styles.token}
-                cx={isDelivering ? 0 : 850}
-                cy={isDelivering ? 0 : 160}
-                r="7"
-              >
-                {isDelivering && (
-                  <animateMotion
-                    dur="1.2s"
-                    path={deliverySegment}
-                    repeatCount="indefinite"
-                  />
-                )}
-              </circle>
+              <rect className={styles.tokenHalo} x="-15" y="-10" width="30" height="20" rx="8" />
+              <rect className={styles.tokenBody} data-packet-body x="-10" y="-7" width="20" height="14" rx="4" />
+              <path className={styles.tokenGlyph} data-packet-glyph d="M -5 -2 H 2 M -5 2 H 0 M 4 -3 L 7 0 L 4 3" />
+              {motionPath && (
+                <animateMotion
+                  dur={event.status === 'delivering' ? '1s' : '650ms'}
+                  path={motionPath}
+                  repeatCount="1"
+                  fill="freeze"
+                  rotate="auto"
+                />
+              )}
             </g>
           );
         })}

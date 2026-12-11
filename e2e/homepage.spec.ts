@@ -246,6 +246,29 @@ test('maps in-flight event markers to the SVG delivery curve', async ({ page }) 
 
 });
 
+test('keeps large producer counts within the SVG label', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('End');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  for (let second = 0; second < 125; second += 1) {
+    await page.clock.fastForward(1_000);
+  }
+  await expect(page.getByLabel('Events received')).toHaveText('1003');
+
+  const detail = page.locator('[data-node-id="producer"] [data-node-detail]');
+  await expect(detail).toContainText('webhooks');
+  const fitsInsideLabel = await detail.evaluate((element) => {
+    const text = element as SVGTextElement;
+    const label = text.closest('g')?.querySelector('[data-node-label-box]') as SVGGraphicsElement | null;
+    if (!label) return false;
+    const textBounds = text.getBBox();
+    const labelBounds = label.getBBox();
+    return textBounds.x + textBounds.width <= labelBounds.x + labelBounds.width;
+  });
+  expect(fitsInsideLabel).toBe(true);
+});
+
 test('animates event packets along the delivery path and freezes when paused', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
@@ -367,6 +390,10 @@ test('switches the complete interface between English and Swedish', async ({ pag
 
   await expect(page.getByRole('heading', { name: 'Simuleringskontroller' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Starta simulering' })).toBeVisible();
+  await expect(page.getByText('En visuell sandlåda för webhooks', { exact: true })).toBeVisible();
+  const flow = page.getByRole('region', { name: 'Trafikflöde' });
+  await expect(flow).toContainText('Retry');
+  await expect(flow).toContainText('Replay');
   await expect(page.getByLabel('Händelser mottagna')).toHaveText('3');
   await expect(page.getByRole('note')).toHaveCount(0);
 
@@ -433,8 +460,8 @@ test('replays selected dead-letter events as a batch', async ({ page }) => {
 
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Svenska' }).click();
   const swedishEventList = page.getByRole('region', { name: 'Senaste händelser' });
-  await expect(swedishEventList.getByRole('checkbox', { name: 'Välj evt-001 för återuppspelning' })).toBeChecked();
-  await page.getByRole('button', { name: 'Spela upp valda (2)' }).click();
+  await expect(swedishEventList.getByRole('checkbox', { name: 'Välj evt-001 för Replay' })).toBeChecked();
+  await page.getByRole('button', { name: 'Replay valda (2)' }).click();
 
   const details = page.getByRole('region', { name: 'Händelsedetaljer' });
   await expect(details).toContainText('Försök 5');

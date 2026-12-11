@@ -144,32 +144,32 @@ export default function App() {
                 <strong>{copy.flow.deadLetterLead}</strong> {copy.flow.deadLetterExplanation}
               </p>
             </section>
-            <SimulationMetrics
-              received={state.totalReceived}
-              queued={queued}
-              delivered={delivered}
-              retrying={retrying}
-              delivering={delivering}
-              deadLetter={deadLetter}
-              deliveryDelay={formattedDeliveryDelay}
-              language={language}
-            />
-            <EventExplorer
-              language={language}
-              events={state.events}
-              selectedEventId={selectedEventIdForDetails}
-              totalEventsReceived={state.totalReceived}
-              archivedEventCount={archivedEventCount}
-              onSelectEvent={setSelectedEventId}
-              onReplayEvent={(eventId) =>
-                dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })
-              }
-              onReplayEvents={(eventIds) =>
-                dispatch({ type: 'REPLAY_DEAD_LETTER_BATCH', eventIds })
-              }
-            />
           </div>
         </div>
+        <SimulationMetrics
+          received={state.totalReceived}
+          queued={queued}
+          delivered={delivered}
+          retrying={retrying}
+          delivering={delivering}
+          deadLetter={deadLetter}
+          deliveryDelay={formattedDeliveryDelay}
+          language={language}
+        />
+        <EventExplorer
+          language={language}
+          events={state.events}
+          selectedEventId={selectedEventIdForDetails}
+          totalEventsReceived={state.totalReceived}
+          archivedEventCount={archivedEventCount}
+          onSelectEvent={setSelectedEventId}
+          onReplayEvent={(eventId) =>
+            dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })
+          }
+          onReplayEvents={(eventIds) =>
+            dispatch({ type: 'REPLAY_DEAD_LETTER_BATCH', eventIds })
+          }
+        />
       </div>
     </main>
   );

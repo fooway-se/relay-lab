@@ -6,21 +6,30 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-page: #080b10;
-  --color-surface: #101722;
-  --color-surface-hover: #172233;
-  --color-ink: #e7edf7;
-  --color-muted: #93a2b8;
-  --color-border: #2a3545;
-  --color-grid: rgb(144 170 211 / 8%);
-  --color-accent: #8eafff;
-  --color-accent-strong: #a9c2ff;
-  --color-on-accent: #0a111c;
-  --color-success: #49d0a6;
-  --color-warning: #e7b66b;
-  --color-danger: #fa8792;
-  --color-focus: #afc8ff;
-  --color-glow: rgb(84 128 224 / 12%);
+  --color-page: #04131b;
+  --color-surface: #082331;
+  --color-surface-hover: #0d3042;
+  --color-surface-deep: #061c28;
+  --color-surface-raised: #0b2b3b;
+  --color-canvas-card: rgb(7 34 48 / 94%);
+  --color-ink: #e7f6fc;
+  --color-muted: #91b5c5;
+  --color-border: rgb(84 150 174 / 28%);
+  --color-border-strong: rgb(88 203 226 / 46%);
+  --color-danger-border: rgb(247 111 172 / 48%);
+  --color-grid: rgb(80 211 231 / 8%);
+  --color-accent: #41e5fb;
+  --color-accent-strong: #8df2ff;
+  --color-on-accent: #04202b;
+  --color-success: #2ad6a1;
+  --color-warning: #ff9b67;
+  --color-danger: #f76fac;
+  --color-focus: #a6f6ff;
+  --color-glow: rgb(16 196 224 / 15%);
+  --color-secondary-glow: rgb(72 89 225 / 10%);
+  --color-flow-line: #41e5fb;
+  --color-flow-purple: #be79ee;
+  --color-flow-halo: rgb(34 204 236 / 18%);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -61,6 +70,10 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.4rem;
   --radius-lg: 0.55rem;
-  --shadow-card: 0 1rem 2.5rem rgb(0 0 0 / 18%);
+  --shadow-card: 0 1rem 2.5rem rgb(0 0 0 / 24%);
+  --shadow-status-glow: 0 0 0.75rem rgb(42 214 161 / 48%);
+  --shadow-accent-glow: 0 0 1.25rem rgb(65 229 251 / 28%);
+  --filter-flow-glow: drop-shadow(0 0 0.75rem rgb(35 217 249 / 36%));
+  --flow-animation-distance: 26%;
   --layout-width: 90rem;
 }

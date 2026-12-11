@@ -3,57 +3,128 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
 }
 
-.edge {
-  stroke: var(--color-border);
-  stroke-width: var(--stroke-width);
+.gradientStart {
+  stop-color: var(--color-accent);
 }
 
-.arrow {
-  fill: var(--color-border);
+.gradientEnd {
+  stop-color: var(--color-flow-purple);
+}
+
+.routeGlow {
+  fill: none;
+  stroke: var(--color-flow-line);
+  stroke-width: 16;
+  stroke-linecap: round;
+  opacity: 0.28;
+  filter: var(--filter-flow-glow);
+}
+
+.route {
+  fill: none;
+  stroke: url(#flow-gradient);
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: var(--filter-flow-glow);
 }
 
 .motionTrack {
-  stroke: var(--color-border);
-  stroke-dasharray: var(--flow-track-dash);
-  stroke-width: var(--border-width);
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-dasharray: 2 12;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+  opacity: 0.55;
 }
 
-.nodeRect {
-  fill: var(--color-surface);
-  stroke: var(--color-border);
-  stroke-width: var(--stroke-width);
+.deadLetterRoute {
+  fill: none;
+  stroke: var(--color-flow-purple);
+  stroke-dasharray: 9 10;
+  stroke-linecap: round;
+  stroke-width: 3;
+  opacity: 0.8;
 }
 
-.node[data-status='online'] .nodeRect {
+.platformGlow {
+  fill: var(--color-flow-halo);
+  filter: var(--filter-flow-glow);
+}
+
+.platform {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-flow-line);
+  stroke-width: 1.5;
+}
+
+.nodeHalo {
+  fill: var(--color-flow-halo);
+  filter: var(--filter-flow-glow);
+}
+
+.nodeCore {
+  fill: var(--color-surface-deep);
+  stroke: var(--color-flow-line);
+  stroke-width: 2;
+}
+
+.node[data-status='online'] .nodeCore {
   stroke: var(--color-success);
 }
 
-.node[data-status='offline'] .nodeRect {
+.node[data-status='offline'] .nodeCore,
+.node[data-status='offline'] .nodeLabelBox {
   stroke: var(--color-danger);
 }
 
+.node[data-status='active'] .nodeCore,
+.node[data-status='active'] .nodeLabelBox {
+  stroke: var(--color-warning);
+}
+
+.nodeLabelBox {
+  fill: var(--color-canvas-card);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
 .nodeIndex {
-  fill: var(--color-accent);
+  fill: var(--color-ink);
   font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: 750;
-  letter-spacing: var(--tracking-wide);
 }
 
 .nodeLabel {
   fill: var(--color-ink);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
   font-weight: 700;
 }
 
 .nodeDetail {
   fill: var(--color-muted);
+  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
 }
 
+.nodeStatusDot {
+  fill: var(--color-accent);
+}
+
+.node[data-status='online'] .nodeStatusDot {
+  fill: var(--color-success);
+}
+
+.node[data-status='offline'] .nodeStatusDot {
+  fill: var(--color-danger);
+}
+
+.node[data-status='active'] .nodeStatusDot {
+  fill: var(--color-warning);
+}
 
 .eventToken {
   transform-box: view-box;
@@ -73,6 +144,7 @@
   fill: var(--color-accent);
   stroke: var(--color-surface);
   stroke-width: var(--stroke-width);
+  filter: var(--filter-flow-glow);
 }
 
 .eventToken[data-status='delivered'] .token {
@@ -81,17 +153,16 @@
 
 @keyframes event-flight {
   to {
-    transform: translateX(75%);
+    transform: translateX(var(--flow-animation-distance));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .eventToken[data-status='delivering'] {
     animation: none;
-    transform: translateX(75%);
+    transform: translateX(var(--flow-animation-distance));
   }
 }
-
 
 .mobileFlow {
   display: none;
@@ -119,7 +190,7 @@
     padding: var(--space-3);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-sm);
-    background: var(--color-surface-hover);
+    background: var(--color-surface-raised);
   }
 
   .mobileNode:not(:last-child)::after {
@@ -138,6 +209,10 @@
 
   .mobileNode[data-status='offline'] {
     border-color: var(--color-danger);
+  }
+
+  .mobileNode[data-status='active'] {
+    border-color: var(--color-warning);
   }
 
   .mobileNodeIndex {

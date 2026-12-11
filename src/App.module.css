@@ -5,8 +5,9 @@
   background-image:
     linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
     linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px),
-    radial-gradient(ellipse at 48% 0%, var(--color-glow), transparent 48rem);
-  background-size: 3.5rem 3.5rem, 3.5rem 3.5rem, auto;
+    radial-gradient(ellipse at 66% 8%, var(--color-glow), transparent 52rem),
+    radial-gradient(ellipse at 8% 76%, var(--color-secondary-glow), transparent 44rem);
+  background-size: 3.5rem 3.5rem, 3.5rem 3.5rem, auto, auto;
 }
 
 .shell {
@@ -134,7 +135,10 @@
   padding: var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background:
+    radial-gradient(ellipse at 68% 42%, var(--color-flow-halo), transparent 58%),
+    linear-gradient(140deg, var(--color-surface-raised), var(--color-surface-deep));
+  box-shadow: var(--shadow-card);
 }
 
 .flowHeader {

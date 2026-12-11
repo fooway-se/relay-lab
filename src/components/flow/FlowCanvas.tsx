@@ -1,5 +1,7 @@
 import { formatEventStatus, translations, type Language } from '../../i18n';
 import type { ReceiverStatus, SimulatedEvent } from '../../simulation/types';
+import { FlowNode, type FlowNodeData } from './FlowNode';
+import { FlowNodeList } from './FlowNodeList';
 import styles from './FlowCanvas.module.css';
 
 interface FlowCanvasProps {
@@ -15,6 +17,9 @@ interface FlowCanvasProps {
   isRunning: boolean;
   language: Language;
 }
+
+const deliveryRoute = 'M 110 340 C 220 340 240 280 350 280 S 490 220 600 220 S 740 160 850 160';
+const deadLetterRoute = 'M 600 220 C 690 250 685 370 800 370';
 
 export function FlowCanvas({
   queued,
@@ -32,104 +37,65 @@ export function FlowCanvas({
   const copy = translations[language].flow;
   const receiverLabel = receiverStatus === 'online' ? copy.receiverOnlineShort : copy.receiverOfflineShort;
   const description = language === 'en'
-    ? `${totalEvents} events flow from the producer through a queue and workers to a ${receiverLabel} receiver. ${delivering} deliveries are in progress. ${delivered} delivered and ${deadLetter} dead-lettered. ${copy.markers}`
-    : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLettered} ${copy.markers}`;
-  const nodes = [
-    { label: copy.producer, detail: `${totalEvents} ${copy.eventsReceived}`, status: 'normal' },
-    { label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal' },
+    ? `${totalEvents} events flow from the producer through a queue and workers to a ${receiverLabel} receiver. ${delivering} deliveries are in progress. ${delivered} delivered and ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.markers}`
+    : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.markers}`;
+  const nodes: FlowNodeData[] = [
+    { id: 'producer', index: '01', label: copy.producer, detail: `${totalEvents} ${copy.eventsReceived}`, status: 'normal', x: 110, y: 340, labelX: 24, labelY: 242 },
+    { id: 'queue', index: '02', label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal', x: 350, y: 280, labelX: 264, labelY: 182 },
     {
-      label: copy.workers,
+      id: 'workers', index: '03', label: copy.workers,
       detail: `${workerCapacityPerSecond}/s ${copy.capacity} · ${retrying} ${copy.retrying}`,
-      status: 'normal',
+      status: 'normal', x: 600, y: 220, labelX: 514, labelY: 122,
     },
-    { label: copy.receiver, detail: receiverLabel, status: receiverStatus },
+    { id: 'receiver', index: '04', label: copy.receiver, detail: receiverLabel, status: receiverStatus, x: 850, y: 160, labelX: 764, labelY: 62 },
+    {
+      id: 'dead-letter', index: 'DLQ', label: copy.deadLetterQueue,
+      detail: `${deadLetter} ${copy.deadLetterCountLabel}`,
+      status: deadLetter > 0 ? 'active' : 'normal', x: 800, y: 370, labelX: 714, labelY: 272,
+    },
   ];
 
   return (
     <>
       <svg
-      className={styles.canvas}
-      viewBox="0 0 920 150"
-      role="img"
-      aria-labelledby="flow-title"
-      aria-describedby="flow-description"
-    >
-      <title id="flow-title">{copy.accessibilityTitle}</title>
-      <desc id="flow-description">{description}</desc>
-      <defs>
-        <marker
-          id="flow-arrow"
-          viewBox="0 0 10 10"
-          refX="8"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto-start-reverse"
-        >
-          <path className={styles.arrow} d="M 0 0 L 10 5 L 0 10 z" />
-        </marker>
-      </defs>
-      <line className={styles.motionTrack} x1="115" y1="16" x2="805" y2="16" />
-      {[0, 1, 2].map((index) => (
-        <line
-          className={styles.edge}
-          key={index}
-          x1={210 + index * 230}
-          y1="75"
-          x2={250 + index * 230}
-          y2="75"
-          markerEnd="url(#flow-arrow)"
-        />
-      ))}
-      {nodes.map((node, index) => {
-        const x = 20 + index * 230;
+        className={styles.canvas}
+        viewBox="0 0 1000 460"
+        role="img"
+        aria-labelledby="flow-title"
+        aria-describedby="flow-description"
+      >
+        <title id="flow-title">{copy.accessibilityTitle}</title>
+        <desc id="flow-description">{description}</desc>
+        <defs>
+          <linearGradient id="flow-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop className={styles.gradientStart} offset="0%" />
+            <stop className={styles.gradientEnd} offset="100%" />
+          </linearGradient>
+        </defs>
+        <path className={styles.routeGlow} d={deliveryRoute} aria-hidden="true" />
+        <path className={styles.route} d={deliveryRoute} aria-hidden="true" />
+        <path className={styles.motionTrack} d={deliveryRoute} aria-hidden="true" />
+        <path className={styles.deadLetterRoute} d={deadLetterRoute} aria-hidden="true" />
+        {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
+        {flowEvents.map((event, index) => {
+          const isDelivering = event.status === 'delivering';
 
-        return (
-          <g className={styles.node} data-status={node.status} key={node.label}>
-            <rect className={styles.nodeRect} x={x} y="28" width="190" height="94" rx="14" />
-            <text className={styles.nodeIndex} x={x + 16} y="52">
-              {String(index + 1).padStart(2, '0')}
-            </text>
-            <text className={styles.nodeLabel} x={x + 16} y="78">
-              {node.label}
-            </text>
-            <text className={styles.nodeDetail} x={x + 16} y="101">
-              {node.detail}
-            </text>
-          </g>
-        );
-      })}
-      {flowEvents.map((event, index) => {
-        const isDelivering = event.status === 'delivering';
-        const x = isDelivering ? 115 - index * 24 : 805;
-        const y = 16;
-
-        return (
-          <g
-            className={styles.eventToken}
-            data-event-id={event.id}
-            data-status={event.status}
-            data-running={isRunning}
-            key={event.id}
-            aria-hidden="true"
-          >
-            <title>{event.id}: {formatEventStatus(event.status, language)}</title>
-            <circle className={styles.token} cx={x} cy={y} r="7" />
-          </g>
-        );
-      })}
+          return (
+            <g
+              className={styles.eventToken}
+              data-event-id={event.id}
+              data-status={event.status}
+              data-running={isRunning}
+              key={event.id}
+              aria-hidden="true"
+            >
+              <title>{event.id}: {formatEventStatus(event.status, language)}</title>
+              <circle className={styles.token} cx={isDelivering ? 600 - index * 16 : 850} cy={isDelivering ? 220 : 160} r="7" />
+            </g>
+          );
+        })}
       </svg>
-      <ol className={styles.mobileFlow} aria-label={copy.accessibilityTitle}>
-        {nodes.map((node, index) => (
-          <li className={styles.mobileNode} data-status={node.status} key={node.label}>
-            <span className={styles.mobileNodeIndex}>{String(index + 1).padStart(2, '0')}</span>
-            <span className={styles.mobileNodeCopy}>
-              <strong className={styles.mobileNodeLabel}>{node.label}</strong>
-              <span className={styles.mobileNodeDetail}>{node.detail}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <FlowNodeList nodes={nodes} label={copy.accessibilityTitle} />
     </>
   );
 }

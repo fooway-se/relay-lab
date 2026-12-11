@@ -9,6 +9,27 @@ test('removes the top masthead while retaining the language control', async ({ p
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
 });
 
+test('shows a dark Fooway-style sandbox with the flow visible at desktop load', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+
+  await expect(page.locator('main')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('img', { name: 'Webhook event flow' })).toBeInViewport({ ratio: 0.25 });
+});
+
+test('fits the language switch and primary controls in a mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const widths = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+  }));
+  expect(widths.content).toBeLessThanOrEqual(widths.viewport);
+  await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run outage scenario' })).toBeVisible();
+});
+
 test('shows the RelayLab sandbox entry point', async ({ page }) => {
   await page.goto('/');
 

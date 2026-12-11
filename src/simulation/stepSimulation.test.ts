@@ -63,6 +63,29 @@ describe('stepSimulation', () => {
     });
   });
 
+  it('starts a paused simulation', () => {
+    const next = stepSimulation(createState(0, 0, { isRunning: false }), {
+      type: 'START',
+    });
+
+    expect(next.isRunning).toBe(true);
+  });
+
+  it('pauses a running simulation', () => {
+    const next = stepSimulation(createState(0, 0), { type: 'PAUSE' });
+
+    expect(next.isRunning).toBe(false);
+  });
+
+  it('updates the receiver status', () => {
+    const next = stepSimulation(createState(0, 0), {
+      type: 'SET_RECEIVER_STATUS',
+      status: 'online',
+    });
+
+    expect(next.receiverStatus).toBe('online');
+  });
+
   it('leaves a retry waiting before its scheduled time', () => {
     const state = createState(5_000, 1, {
       receiverStatus: 'online',
@@ -78,6 +101,19 @@ describe('stepSimulation', () => {
       attempts: 1,
       nextAttemptAtMs: 6_000,
     });
+  });
+
+  it('does not advance the clock while paused', () => {
+    const state = createState(5_000, 1, {
+      isRunning: false,
+      receiverStatus: 'online',
+      eventStatus: 'retry_wait',
+      nextAttemptAtMs: 6_000,
+    });
+
+    const next = stepSimulation(state, { type: 'TICK', dtMs: 1_000 });
+
+    expect(next).toBe(state);
   });
 
   it('delivers a retry when its delay expires and the receiver is online', () => {

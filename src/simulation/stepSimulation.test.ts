@@ -211,4 +211,30 @@ describe('stepSimulation', () => {
 
     expect(next.workerCapacityPerSecond).toBe(5);
   });
+
+  it('resets the clock, controls, receiver, counters, and event list to defaults', () => {
+    const state = createState(9_000, 2, {
+      receiverStatus: 'offline',
+      isRunning: true,
+      incomingRatePerSecond: 8,
+      workerCapacityPerSecond: 1,
+    });
+
+    const next = stepSimulation(state, { type: 'RESET' });
+
+    expect(next).toMatchObject({
+      nowMs: 0,
+      isRunning: false,
+      receiverStatus: 'online',
+      incomingRatePerSecond: 2,
+      workerCapacityPerSecond: 3,
+      producerRemainder: 0,
+      workerRemainder: 0,
+      nextEventId: 4,
+    });
+    expect(next.events).toHaveLength(3);
+    expect(next.events.every(({ status }) => status === 'queued')).toBe(true);
+    expect(next.events).not.toBe(state.events);
+  });
+
 });

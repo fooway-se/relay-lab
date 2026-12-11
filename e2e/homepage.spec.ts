@@ -56,3 +56,31 @@ test('shows queue growth when incoming traffic exceeds worker capacity', async (
   await expect(page.getByLabel('Queued events')).toHaveText('9');
   await expect(page.getByLabel('Retrying events')).toHaveText('2');
 });
+
+test('reset restores the initial simulation state', async ({ page }) => {
+  test.setTimeout(15_000);
+  await page.clock.install();
+  await page.goto('/');
+
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('End');
+  const workerCapacity = page.getByRole('slider', { name: 'Worker capacity' });
+  await workerCapacity.press('Home');
+  await workerCapacity.press('ArrowRight');
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await page.clock.fastForward(1_000);
+  await expect(page.getByLabel('Events received')).toHaveText('11');
+
+  await page.getByRole('button', { name: 'Reset simulation' }).click({ timeout: 3_000 });
+
+  await expect(page.getByRole('button', { name: 'Start simulation' })).toBeVisible();
+  await expect(page.getByText('Receiver online', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Incoming rate value')).toHaveText('2 events/s');
+  await expect(page.getByLabel('Worker capacity value')).toHaveText('3 events/s');
+  await expect(page.getByLabel('Events received')).toHaveText('3');
+  await expect(page.getByLabel('Queued events')).toHaveText('3');
+  await expect(page.getByLabel('Delivered events')).toHaveText('0');
+
+  await page.clock.fastForward(3_000);
+  await expect(page.getByLabel('Events received')).toHaveText('3');
+});

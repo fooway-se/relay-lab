@@ -33,17 +33,20 @@ describe('flow packet lifecycle', () => {
   });
 
   it('finishes the DLQ and replay paths before the next delivery route', () => {
-    let progress = createMotionProgress('deadLetter', 900);
+    let progress = createMotionProgress('deadLetter', 400);
     progress = queueMotionRoute(progress, 'replay');
     progress = queueMotionRoute(progress, 'replayDelivery');
 
     expect(progress.route).toBe('deadLetter');
+    expect(progress.elapsedMs).toBe(400);
     expect(progress.queuedRoutes).toEqual(['replay', 'replayDelivery']);
 
-    const replay = advanceMotionProgress(progress, 100);
-    expect(replay.progress).toMatchObject({ route: 'replay', elapsedMs: 0 });
+    const deadLetterArrival = advanceMotionProgress(progress, 600);
+    expect(deadLetterArrival.progress).toMatchObject({ route: 'replay', elapsedMs: 0 });
+    const replay = advanceMotionProgress(deadLetterArrival.progress!, 900);
+    expect(replay.progress).toMatchObject({ route: 'replayDelivery', elapsedMs: 0 });
 
-    const delivery = advanceMotionProgress(replay.progress!, 900);
-    expect(delivery.progress).toMatchObject({ route: 'replayDelivery', elapsedMs: 0 });
+    const delivery = advanceMotionProgress(replay.progress!, 1_000);
+    expect(delivery.progress).toMatchObject({ route: 'replayDelivery', elapsedMs: 1_000 });
   });
 });

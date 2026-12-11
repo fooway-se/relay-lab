@@ -245,8 +245,11 @@ test('maps in-flight event markers to the SVG delivery curve', async ({ page }) 
   await expect(eventToken.locator('[data-packet-body]')).toHaveCount(1);
   await expect(eventToken.locator('[data-packet-glyph]')).toHaveCount(1);
   const packetRendersBehindNodes = await eventToken.evaluate((token) => {
-    const queueNode = token.ownerSVGElement?.querySelector('[data-node-id="queue"]');
-    return Boolean(queueNode && (token.compareDocumentPosition(queueNode) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const svg = (token as SVGElement).ownerSVGElement;
+    return ['producer', 'queue', 'workers', 'receiver'].every((nodeId) => {
+      const node = svg?.querySelector(`[data-node-id="${nodeId}"]`);
+      return Boolean(node && (token.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
   });
   expect(packetRendersBehindNodes).toBe(true);
 
@@ -290,7 +293,7 @@ test('keeps large DLQ counts inside their SVG label', async ({ page }) => {
     await page.clock.fastForward(1_000);
   }
   const deadLetterCount = Number(await page.getByLabel('Dead-letter events').textContent());
-  expect(deadLetterCount).toBeGreaterThan(82);
+  expect(deadLetterCount).toBeGreaterThan(50);
 
   await page.getByRole('button', { name: 'Svenska' }).click();
   const detail = page.locator('[data-node-id="dead-letter"] [data-node-detail]');

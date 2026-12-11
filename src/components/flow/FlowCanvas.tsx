@@ -3,6 +3,16 @@ import { formatCompactCount, formatEventStatus, translations, type Language } fr
 import type { ReceiverStatus, SimulatedEvent } from '../../simulation/types';
 import { FlowNode, type FlowNodeData } from './FlowNode';
 import { FlowNodeList } from './FlowNodeList';
+import {
+  advanceMotionProgress,
+  createMotionProgress,
+  flowMotionDurations,
+  flowMotionPaths,
+  getEventMotionRoute,
+  queueMotionRoute,
+  type FlowMotionRoute,
+  type MotionProgress,
+} from './flowMotion';
 import styles from './FlowCanvas.module.css';
 
 interface FlowCanvasProps {
@@ -19,37 +29,7 @@ interface FlowCanvasProps {
   language: Language;
 }
 
-const deliveryRoute = 'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160';
-const retryRoute = 'M 850 160 C 810 270 710 300 600 220';
-const deadLetterRoute = 'M 850 160 C 900 220 870 330 800 370';
-const replayRoute = 'M 800 370 C 660 410 430 400 350 280';
-
-type FlowMotionRoute = 'delivery' | 'retry' | 'deadLetter' | 'replay';
-type MotionProgress = { route: FlowMotionRoute; elapsedMs: number; lastFrameAt: number | null };
-
-const motionRoutes: Record<FlowMotionRoute, string> = {
-  delivery: deliveryRoute,
-  retry: retryRoute,
-  deadLetter: deadLetterRoute,
-  replay: replayRoute,
-};
-
-const motionDurations: Record<FlowMotionRoute, number> = {
-  delivery: 1_000,
-  retry: 800,
-  deadLetter: 1_000,
-  replay: 900,
-};
-
-function getMotionRoute(event: SimulatedEvent): FlowMotionRoute | null {
-  if (event.status === 'delivering') return 'delivery';
-  if (event.status === 'retry_wait') return 'retry';
-  if (event.status === 'dead_letter') return 'deadLetter';
-  if (event.status === 'queued' && event.attempts > 0 && event.history.at(-1)?.outcome === 'pending') {
-    return 'replay';
-  }
-  return null;
-}
+type FramedMotionProgress = MotionProgress & { lastFrameAt: number | null };
 
 export function FlowCanvas({
   queued,
@@ -67,16 +47,18 @@ export function FlowCanvas({
   const routeRefs = useRef<Record<FlowMotionRoute, SVGPathElement | null>>({
     delivery: null,
     retry: null,
+    retryDelivery: null,
     deadLetter: null,
     replay: null,
+    replayDelivery: null,
   });
   const tokenRefs = useRef(new Map<string, SVGGElement>());
-  const progressByEvent = useRef(new Map<string, MotionProgress>());
+  const progressByEvent = useRef(new Map<string, FramedMotionProgress>());
   const flowEventsRef = useRef(flowEvents);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   flowEventsRef.current = flowEvents;
   const motionSignature = flowEvents
-    .map((event) => `${event.id}:${getMotionRoute(event) ?? 'static'}`)
+    .map((event) => `${event.id}:${getEventMotionRoute(event) ?? 'static'}`)
     .join('|');
 
   useEffect(() => {
@@ -100,27 +82,52 @@ export function FlowCanvas({
       const routeIndexes = new Map<FlowMotionRoute, number>();
 
       for (const event of flowEventsRef.current) {
-        const routeName = getMotionRoute(event);
+        const desiredRoute = getEventMotionRoute(event);
         const token = tokenRefs.current.get(event.id);
-        const route = routeName ? routeRefs.current[routeName] : null;
-        if (!routeName || !token || !route) continue;
-
-        const routeIndex = routeIndexes.get(routeName) ?? 0;
-        routeIndexes.set(routeName, routeIndex + 1);
+        if (!token) continue;
         activeIds.add(event.id);
+
         let progress = progressByEvent.current.get(event.id);
-        if (!progress || progress.route !== routeName) {
-          progress = { route: routeName, elapsedMs: routeIndex * 190, lastFrameAt: now };
-        } else if (progress.lastFrameAt !== null) {
-          progress.elapsedMs += now - progress.lastFrameAt;
-          progress.lastFrameAt = now;
-        } else {
-          progress.lastFrameAt = now;
+        if (!desiredRoute && !progress) {
+          if (event.status === 'delivered') token.setAttribute('transform', 'translate(850 160)');
+          continue;
         }
+
+        if (desiredRoute && !progress) {
+          const routeIndex = routeIndexes.get(desiredRoute) ?? 0;
+          routeIndexes.set(desiredRoute, routeIndex + 1);
+          progress = {
+            ...createMotionProgress(desiredRoute, routeIndex * 190),
+            lastFrameAt: now,
+          };
+        } else if (progress && desiredRoute) {
+          const queuedProgress = queueMotionRoute(progress, desiredRoute);
+          progress = {
+            ...queuedProgress,
+            lastFrameAt: queuedProgress.route === progress.route
+              ? progress.lastFrameAt ?? now
+              : now,
+          };
+        } else if (progress) {
+          progress = { ...queueMotionRoute(progress, null), lastFrameAt: progress.lastFrameAt };
+        }
+
+        if (!progress) continue;
+        const deltaMs = progress.lastFrameAt === null ? 0 : now - progress.lastFrameAt;
+        const advanced = advanceMotionProgress(progress, deltaMs);
+        if (!advanced.progress) {
+          progressByEvent.current.delete(event.id);
+          token.setAttribute('transform', 'translate(850 160)');
+          continue;
+        }
+
+        progress = { ...advanced.progress, lastFrameAt: now };
         progressByEvent.current.set(event.id, progress);
+        const route = routeRefs.current[progress.route];
+        if (!route) continue;
 
         const length = route.getTotalLength();
-        const duration = motionDurations[routeName];
+        const duration = flowMotionDurations[progress.route];
         const distance = length * Math.min(progress.elapsedMs / duration, 1);
         const point = route.getPointAtLength(distance);
         const nextPoint = route.getPointAtLength(Math.min(distance + 1, length));
@@ -148,16 +155,16 @@ export function FlowCanvas({
     : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${retrying} ${copy.retryingShort}. ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.lifecycleDescription} ${copy.markers}`;
   const nodes: FlowNodeData[] = [
     { id: 'producer', index: '01', label: copy.producer, detail: `${formatCompactCount(totalEvents, language)} ${copy.eventsReceived}`, status: 'normal', x: 110, y: 340, labelX: 24, labelY: 242 },
-    { id: 'queue', index: '02', label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal', x: 350, y: 280, labelX: 264, labelY: 182 },
+    { id: 'queue', index: '02', label: copy.queue, detail: `${formatCompactCount(queued, language)} ${copy.queued}`, status: 'normal', x: 350, y: 280, labelX: 264, labelY: 182 },
     {
       id: 'workers', index: '03', label: copy.workers,
-      detail: `${workerCapacityPerSecond}/s · ${retrying} ${copy.retryingShort}`,
+      detail: `${workerCapacityPerSecond}/s · ${formatCompactCount(retrying, language)} ${copy.retryingShort}`,
       status: 'normal', x: 600, y: 220, labelX: 514, labelY: 122,
     },
     { id: 'receiver', index: '04', label: copy.receiver, detail: receiverLabel, status: receiverStatus, x: 850, y: 160, labelX: 764, labelY: 62 },
     {
       id: 'dead-letter', index: 'DLQ', label: copy.deadLetterQueue,
-      detail: `${deadLetter} ${copy.deadLetterCountLabel}`,
+      detail: `${formatCompactCount(deadLetter, language)} ${copy.deadLetterCountLabel}`,
       status: deadLetter > 0 ? 'active' : 'normal', x: 800, y: 370, labelX: 714, labelY: 272,
     },
   ];
@@ -179,12 +186,18 @@ export function FlowCanvas({
             <stop className={styles.gradientEnd} offset="100%" />
           </linearGradient>
         </defs>
-        <path className={styles.routeGlow} d={deliveryRoute} aria-hidden="true" />
-        <path ref={(element) => { routeRefs.current.delivery = element; }} className={styles.route} d={deliveryRoute} aria-hidden="true" />
-        <path className={styles.motionTrack} d={deliveryRoute} aria-hidden="true" />
-        <path ref={(element) => { routeRefs.current.retry = element; }} className={styles.retryRoute} d={retryRoute} aria-hidden="true" />
-        <path ref={(element) => { routeRefs.current.deadLetter = element; }} className={styles.deadLetterRoute} d={deadLetterRoute} aria-hidden="true" />
-        <path ref={(element) => { routeRefs.current.replay = element; }} className={styles.replayRoute} d={replayRoute} aria-hidden="true" />
+        <path className={styles.routeGlow} d={flowMotionPaths.delivery} aria-hidden="true" />
+        <path className={styles.route} d={flowMotionPaths.delivery} aria-hidden="true" />
+        <path className={styles.motionTrack} d={flowMotionPaths.delivery} aria-hidden="true" />
+        <path className={styles.retryRoute} d={flowMotionPaths.retry} aria-hidden="true" />
+        <path className={styles.deadLetterRoute} d={flowMotionPaths.deadLetter} aria-hidden="true" />
+        <path className={styles.replayRoute} d={flowMotionPaths.replay} aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.delivery = element; }} d={flowMotionPaths.delivery} fill="none" stroke="none" aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.retry = element; }} d={flowMotionPaths.retry} fill="none" stroke="none" aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.retryDelivery = element; }} d={flowMotionPaths.retryDelivery} fill="none" stroke="none" aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.deadLetter = element; }} d={flowMotionPaths.deadLetter} fill="none" stroke="none" aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.replay = element; }} d={flowMotionPaths.replay} fill="none" stroke="none" aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.replayDelivery = element; }} d={flowMotionPaths.replayDelivery} fill="none" stroke="none" aria-hidden="true" />
         <text className={`${styles.routeLabel} ${styles.retryLabel}`} x="690" y="252">
           {copy.retryPathLabel}
         </text>
@@ -199,10 +212,8 @@ export function FlowCanvas({
         >
           {copy.deadLetterPathLabel}
         </text>
-        {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
         {flowEvents.map((event) => {
-          const motionRoute = getMotionRoute(event);
-          const motionPath = motionRoute ? motionRoutes[motionRoute] : undefined;
+          const motionRoute = getEventMotionRoute(event);
 
           return (
             <g
@@ -214,8 +225,8 @@ export function FlowCanvas({
               data-event-id={event.id}
               data-status={event.status}
               data-running={isRunning}
-              data-motion-path={motionPath}
-              data-motion-duration={motionRoute ? motionDurations[motionRoute] : undefined}
+              data-motion-path={motionRoute ? flowMotionPaths[motionRoute] : undefined}
+              data-motion-duration={motionRoute ? flowMotionDurations[motionRoute] : undefined}
               key={event.id}
               transform={event.status === 'delivered' ? 'translate(850 160)' : undefined}
               aria-hidden="true"
@@ -227,6 +238,7 @@ export function FlowCanvas({
             </g>
           );
         })}
+        {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
       </svg>
       <FlowNodeList nodes={nodes} label={copy.accessibilityTitle} />
     </>

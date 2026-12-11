@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+test('removes the top masthead while retaining the language control', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.getByRole('link', { name: 'RelayLab home' })).toHaveCount(0);
+  await expect(page.getByText('Interactive webhook reliability sandbox', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'RelayLab' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
+});
+
 test('shows the RelayLab sandbox entry point', async ({ page }) => {
   await page.goto('/');
 
@@ -183,12 +192,10 @@ test('estimates delivery delay from queue, rates, capacity, and receiver status'
   await expect(estimate).toHaveText('No capacity');
 });
 
-test('explains the simulation boundary and delivery terms', async ({ page }) => {
+test('explains delivery terms without a simulation notice', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('note')).toContainText(
-    'Simulation only. Events run in this browser; no real webhook requests are sent.',
-  );
+  await expect(page.getByRole('note')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Live traffic flow' })).toContainText(
     'A queue holds events while they wait for workers. Retries make another delivery attempt after a failure. The dead-letter queue (DLQ) holds events after they exhaust retries.',
   );
@@ -222,7 +229,7 @@ test('switches the complete interface between English and Swedish', async ({ pag
   await expect(page.getByRole('heading', { name: 'Simuleringskontroller' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Starta simulering' })).toBeVisible();
   await expect(page.getByLabel('Händelser mottagna')).toHaveText('3');
-  await expect(page.getByRole('note')).toContainText('Endast simulering.');
+  await expect(page.getByRole('note')).toHaveCount(0);
 
   const eventList = page.getByRole('region', { name: 'Senaste händelser' });
   await expect(eventList.getByRole('button', { name: /evt-001.*I kö/ })).toBeVisible();

@@ -109,7 +109,7 @@ When the simulation is paused, scheduling, animation progress, and metrics are f
 
 The interface should briefly explain terms where they appear. For example: a queue holds events while the receiver is unavailable; retries make new delivery attempts after a delay; a DLQ collects events that need review or manual replay. RelayLab explains these terms near the flow diagram.
 
-A visible notice near the introduction identifies the demo as a browser simulation and states that it sends no real webhook requests. The demo must not imply that real services, message queues, or network requests are being used.
+The introduction describes RelayLab as a visual webhook reliability sandbox without a separate simulation notice. The README states that the demo runs with synthetic events in the browser and sends no real webhook requests. The demo must not imply that real services, message queues, or network requests are being used.
 
 ### Interface language
 

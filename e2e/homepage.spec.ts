@@ -228,6 +228,26 @@ test('replays an event from the dead-letter queue', async ({ page }) => {
 });
 
 
+test('moves in-flight event markers along the SVG delivery curve', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await page.clock.fastForward(1_000);
+
+  const eventToken = page.locator('[data-event-id="evt-001"]');
+  const motion = eventToken.locator('animateMotion');
+  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  await expect(motion).toHaveAttribute('path', 'M 600 220 C 690 220 740 160 850 160');
+
+  const canvas = page.getByRole('img', { name: 'Webhook event flow' });
+  expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(false);
+
+  await page.getByRole('button', { name: 'Pause simulation' }).click();
+  await expect(eventToken).toHaveAttribute('data-running', 'false');
+  expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(true);
+});
+
 test('animates in-flight events and freezes them when paused', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');

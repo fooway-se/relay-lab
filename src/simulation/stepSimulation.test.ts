@@ -7,6 +7,8 @@ interface StateOptions {
   eventStatus?: EventStatus;
   nextAttemptAtMs?: number | null;
   isRunning?: boolean;
+  incomingRatePerSecond?: number;
+  workerCapacityPerSecond?: number;
 }
 
 function createState(
@@ -18,6 +20,11 @@ function createState(
     nowMs,
     isRunning: options.isRunning ?? true,
     receiverStatus: options.receiverStatus ?? 'offline',
+    incomingRatePerSecond: options.incomingRatePerSecond ?? 0,
+    workerCapacityPerSecond: options.workerCapacityPerSecond ?? 1,
+    producerRemainder: 0,
+    workerRemainder: 0,
+    nextEventId: 2,
     events: [
       {
         id: 'evt-1',
@@ -29,7 +36,24 @@ function createState(
         payload: { orderId: 'order-1' },
       },
     ],
-  };
+  } as SimulationState;
+}
+
+function createEmptyState(
+  incomingRatePerSecond: number,
+  workerCapacityPerSecond: number,
+): SimulationState {
+  return {
+    nowMs: 0,
+    isRunning: true,
+    receiverStatus: 'online',
+    incomingRatePerSecond,
+    workerCapacityPerSecond,
+    producerRemainder: 0,
+    workerRemainder: 0,
+    nextEventId: 1,
+    events: [],
+  } as SimulationState;
 }
 
 describe('stepSimulation', () => {
@@ -147,5 +171,44 @@ describe('stepSimulation', () => {
       attempts: 2,
       nextAttemptAtMs: 9_000,
     });
+  });
+
+  it('generates events at the configured incoming rate and respects worker capacity', () => {
+    const next = stepSimulation(createEmptyState(4, 2), {
+      type: 'TICK',
+      dtMs: 1_000,
+    });
+
+    expect(next.events).toHaveLength(4);
+    expect(next.events.filter(({ status }) => status === 'delivered')).toHaveLength(2);
+    expect(next.events.filter(({ status }) => status === 'queued')).toHaveLength(2);
+  });
+
+  it('carries fractional producer output across shorter ticks', () => {
+    const state = createEmptyState(1, 0);
+    const first = stepSimulation(state, { type: 'TICK', dtMs: 500 });
+    const second = stepSimulation(first, { type: 'TICK', dtMs: 500 });
+
+    expect(first.events).toHaveLength(0);
+    expect(second.events).toHaveLength(1);
+    expect(second.events[0]).toMatchObject({ status: 'queued' });
+  });
+
+  it('updates the incoming rate', () => {
+    const next = stepSimulation(createEmptyState(2, 3), {
+      type: 'SET_INCOMING_RATE',
+      value: 8,
+    });
+
+    expect(next.incomingRatePerSecond).toBe(8);
+  });
+
+  it('updates worker capacity', () => {
+    const next = stepSimulation(createEmptyState(2, 3), {
+      type: 'SET_WORKER_CAPACITY',
+      value: 5,
+    });
+
+    expect(next.workerCapacityPerSecond).toBe(5);
   });
 });

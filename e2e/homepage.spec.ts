@@ -103,3 +103,31 @@ test('shows selected event details and delivery-attempt history', async ({ page 
   await expect(details).toContainText('Attempt 1');
   await expect(details).toContainText('Failed');
 });
+
+
+test('replays an event from the dead-letter queue', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  for (let second = 0; second < 8; second += 1) {
+    await page.clock.fastForward(1_000);
+  }
+  await expect(page.getByLabel('Dead-letter events')).toHaveText('3');
+
+  const eventList = page.getByRole('region', { name: 'Recent events' });
+  const details = page.getByRole('region', { name: 'Event details' });
+  await eventList.getByRole('button', { name: /evt-001/ }).click();
+  await expect(details).toContainText('Attempt 4');
+  await page.getByRole('button', { name: 'Replay event' }).click({ timeout: 3_000 });
+
+  await expect(details).toContainText('Attempt 5');
+  await expect(details).toContainText('Queued');
+  await expect(page.getByLabel('Queued events')).toHaveText('1');
+
+  await page.getByRole('button', { name: 'Restore receiver' }).click();
+  await page.clock.fastForward(1_000);
+  await expect(details).toContainText('Delivered');
+  await expect(page.getByLabel('Delivered events')).toHaveText('1');
+});

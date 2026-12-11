@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DeliveryAttempt, EventStatus, ReceiverStatus, SimulationState } from './types';
+import type { DeliveryAttempt, EventStatus, ReceiverStatus, SimulationAction, SimulationState } from './types';
 import { stepSimulation } from './stepSimulation';
 
 interface StateOptions {
@@ -260,6 +260,41 @@ describe('stepSimulation', () => {
     expect(next.events[0].history).toEqual([
       { attempt: 2, atMs: 6_000, outcome: 'delivered' },
     ]);
+  });
+
+
+  it('replays a dead-letter event as a new pending delivery attempt', () => {
+    const history: DeliveryAttempt[] = [
+      { attempt: 1, atMs: 1_000, outcome: 'failed' },
+      { attempt: 2, atMs: 2_000, outcome: 'failed' },
+      { attempt: 3, atMs: 4_000, outcome: 'failed' },
+      { attempt: 4, atMs: 8_000, outcome: 'failed' },
+    ];
+    const state = createState(9_000, 4, {
+      eventStatus: 'dead_letter',
+      history,
+    });
+    const next = stepSimulation(state, {
+      type: 'REPLAY_DEAD_LETTER',
+      eventId: 'evt-1',
+    } as unknown as SimulationAction);
+
+    expect(next.events[0]).toMatchObject({
+      status: 'queued',
+      attempts: 5,
+      nextAttemptAtMs: null,
+      history: [...history, { attempt: 5, atMs: 9_000, outcome: 'pending' }],
+    });
+  });
+
+  it('does not replay an event that is not in the dead-letter queue', () => {
+    const state = createState(9_000, 2);
+    const next = stepSimulation(state, {
+      type: 'REPLAY_DEAD_LETTER',
+      eventId: 'evt-1',
+    } as unknown as SimulationAction);
+
+    expect(next).toBe(state);
   });
 
 });

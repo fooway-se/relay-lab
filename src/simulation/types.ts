@@ -7,6 +7,12 @@ export type EventStatus =
   | 'delivered'
   | 'dead_letter';
 
+export interface DeliveryAttempt {
+  readonly attempt: number;
+  readonly atMs: number;
+  readonly outcome: 'failed' | 'delivered';
+}
+
 export interface SimulatedEvent {
   readonly id: string;
   readonly eventType: string;
@@ -14,6 +20,7 @@ export interface SimulatedEvent {
   readonly attempts: number;
   readonly createdAtMs: number;
   readonly nextAttemptAtMs: number | null;
+  readonly history: readonly DeliveryAttempt[];
   readonly payload: Record<string, unknown>;
 }
 

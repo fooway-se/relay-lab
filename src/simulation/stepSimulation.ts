@@ -19,6 +19,7 @@ function createEvent(id: number, createdAtMs: number): SimulatedEvent {
     attempts: 0,
     createdAtMs,
     nextAttemptAtMs: null,
+    history: [],
     payload: { sequence: id, source: 'RelayLab simulation' },
   };
 }
@@ -26,10 +27,20 @@ function createEvent(id: number, createdAtMs: number): SimulatedEvent {
 function attemptDelivery(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
   const attempts = event.attempts + 1;
 
+  const history = [
+    ...event.history,
+    {
+      attempt: attempts,
+      atMs: state.nowMs,
+      outcome: state.receiverStatus === 'online' ? ('delivered' as const) : ('failed' as const),
+    },
+  ];
+
   if (state.receiverStatus === 'online') {
     return {
       ...event,
       attempts,
+      history,
       status: 'delivered',
       nextAttemptAtMs: null,
     };
@@ -40,6 +51,7 @@ function attemptDelivery(state: SimulationState, event: SimulatedEvent): Simulat
   return {
     ...event,
     attempts,
+    history,
     status: retriesRemain ? 'retry_wait' : 'dead_letter',
     nextAttemptAtMs: retriesRemain
       ? state.nowMs + BASE_RETRY_DELAY_MS * 2 ** (attempts - 1)

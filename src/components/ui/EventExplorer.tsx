@@ -1,0 +1,122 @@
+import type { EventStatus, SimulatedEvent } from '../../simulation/types';
+import styles from './EventExplorer.module.css';
+
+interface EventExplorerProps {
+  readonly events: readonly SimulatedEvent[];
+  readonly selectedEventId: string | null;
+  readonly onSelectEvent: (eventId: string) => void;
+}
+
+function formatStatus(status: EventStatus): string {
+  return status.replace('_', ' ');
+}
+
+function formatOutcome(outcome: 'failed' | 'delivered'): string {
+  return outcome === 'failed' ? 'Failed' : 'Delivered';
+}
+
+export function EventExplorer({
+  events,
+  selectedEventId,
+  onSelectEvent,
+}: EventExplorerProps) {
+  const recentEvents = [...events].reverse().slice(0, 8);
+  const selectedEvent = events.find(({ id }) => id === selectedEventId);
+
+  return (
+    <div className={styles.explorer}>
+      <section className={styles.panel} aria-labelledby="recent-events-heading">
+        <header className={styles.panelHeader}>
+          <h2 className={styles.heading} id="recent-events-heading">
+            Recent events
+          </h2>
+          <span className={styles.count}>{events.length} total</span>
+        </header>
+        {recentEvents.length > 0 ? (
+          <ul className={styles.eventList}>
+            {recentEvents.map((event) => (
+              <li key={event.id}>
+                <button
+                  className={styles.eventButton}
+                  type="button"
+                  aria-pressed={event.id === selectedEventId}
+                  aria-label={`${event.id}, ${event.eventType}, ${formatStatus(event.status)}`}
+                  onClick={() => onSelectEvent(event.id)}
+                >
+                  <span className={styles.eventId}>{event.id}</span>
+                  <span className={styles.eventType}>{event.eventType}</span>
+                  <span className={styles.status} data-status={event.status}>
+                    {formatStatus(event.status)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.empty}>No events yet.</p>
+        )}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="event-details-heading">
+        <header className={styles.panelHeader}>
+          <h2 className={styles.heading} id="event-details-heading">
+            Event details
+          </h2>
+          {selectedEvent && (
+            <span className={styles.status} data-status={selectedEvent.status}>
+              {formatStatus(selectedEvent.status)}
+            </span>
+          )}
+        </header>
+        {selectedEvent ? (
+          <>
+            <dl className={styles.metadata}>
+              <div>
+                <dt>Event ID</dt>
+                <dd>{selectedEvent.id}</dd>
+              </div>
+              <div>
+                <dt>Event type</dt>
+                <dd>{selectedEvent.eventType}</dd>
+              </div>
+              <div>
+                <dt>Attempts</dt>
+                <dd>{selectedEvent.attempts}</dd>
+              </div>
+            </dl>
+
+            <section className={styles.subsection} aria-labelledby="attempts-heading">
+              <h3 className={styles.subheading} id="attempts-heading">
+                Delivery attempts
+              </h3>
+              {selectedEvent.history.length > 0 ? (
+                <ol className={styles.attemptList}>
+                  {selectedEvent.history.map(({ attempt, atMs, outcome }, index) => (
+                    <li className={styles.attempt} key={`${attempt}-${atMs}-${index}`}>
+                      <strong>Attempt {attempt}</strong>
+                      <span>{formatOutcome(outcome)}</span>
+                      <time>at {atMs / 1_000}s</time>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className={styles.empty}>No delivery attempts yet.</p>
+              )}
+            </section>
+
+            <section className={styles.subsection} aria-labelledby="payload-heading">
+              <h3 className={styles.subheading} id="payload-heading">
+                Payload
+              </h3>
+              <pre className={styles.payload} aria-label="Event payload">
+                {JSON.stringify(selectedEvent.payload, null, 2)}
+              </pre>
+            </section>
+          </>
+        ) : (
+          <p className={styles.empty}>Select an event to inspect its payload and history.</p>
+        )}
+      </section>
+    </div>
+  );
+}

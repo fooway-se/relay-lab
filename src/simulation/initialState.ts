@@ -18,6 +18,7 @@ export function createInitialSimulationState(): SimulationState {
         attempts: 0,
         createdAtMs: 0,
         nextAttemptAtMs: null,
+        history: [],
         payload: { orderId: 'ord-2048' },
       },
       {
@@ -27,6 +28,7 @@ export function createInitialSimulationState(): SimulationState {
         attempts: 0,
         createdAtMs: 0,
         nextAttemptAtMs: null,
+        history: [],
         payload: { paymentId: 'pay-731' },
       },
       {
@@ -36,6 +38,7 @@ export function createInitialSimulationState(): SimulationState {
         attempts: 0,
         createdAtMs: 0,
         nextAttemptAtMs: null,
+        history: [],
         payload: { sku: 'sku-042' },
       },
     ],

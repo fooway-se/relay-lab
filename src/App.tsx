@@ -1,5 +1,6 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { FlowCanvas } from './components/flow/FlowCanvas';
+import { EventExplorer } from './components/ui/EventExplorer';
 import { SimulationControls } from './components/ui/SimulationControls';
 import { SimulationMetrics } from './components/ui/SimulationMetrics';
 import { initialSimulationState } from './simulation/initialState';
@@ -8,6 +9,9 @@ import styles from './App.module.css';
 
 export default function App() {
   const [state, dispatch] = useReducer(stepSimulation, initialSimulationState);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(
+    initialSimulationState.events[0]?.id ?? null,
+  );
   const queued = state.events.filter(({ status }) => status === 'queued').length;
   const delivered = state.events.filter(({ status }) => status === 'delivered').length;
   const retrying = state.events.filter(({ status }) => status === 'retry_wait').length;
@@ -94,6 +98,11 @@ export default function App() {
               workerCapacityPerSecond={state.workerCapacityPerSecond}
             />
           </section>
+          <EventExplorer
+            events={state.events}
+            selectedEventId={selectedEventId}
+            onSelectEvent={setSelectedEventId}
+          />
         </div>
       </div>
     </main>

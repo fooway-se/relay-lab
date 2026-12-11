@@ -9,7 +9,7 @@
 .shell {
   display: grid;
   width: min(100%, var(--layout-width));
-  gap: var(--space-12);
+  gap: var(--space-8);
   margin-inline: auto;
 }
 
@@ -48,28 +48,17 @@
   letter-spacing: var(--tracking-tight);
 }
 
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.headerNote {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-sm);
-  font-weight: 650;
-}
-
-.statusDot {
-  width: var(--size-status-dot);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--color-warning);
 }
 
 .hero {
   display: grid;
   max-width: var(--width-copy);
-  gap: var(--space-4);
-  padding-block: var(--space-8);
+  gap: var(--space-3);
+  padding-block: var(--space-4);
 }
 
 .eyebrow {
@@ -106,76 +95,39 @@
   line-height: 1.7;
 }
 
-.preview {
+.dashboard {
   display: grid;
-  gap: var(--space-6);
-  padding: var(--space-6);
+  gap: var(--space-4);
+}
+
+.flowPanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
 
-.previewHeader {
+.flowHeader {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
-.previewCopy {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.sectionTitle {
+.flowTitle {
   margin: 0;
   color: var(--color-ink);
   font-size: var(--font-size-lg);
   font-weight: 700;
-  line-height: 1.35;
 }
 
-.previewNote {
+.clock {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-sm);
-}
-
-.flow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-flow-min)), 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.flowNode {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.nodeIndex {
-  color: var(--color-accent);
-  font-size: var(--font-size-xs);
-  font-weight: 750;
-  letter-spacing: var(--tracking-wide);
-}
-
-.nodeName {
-  color: var(--color-ink);
-  font-size: var(--font-size-base);
-}
-
-.nodeDetail {
-  color: var(--color-muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }

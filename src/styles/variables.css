@@ -12,9 +12,11 @@
   --color-muted: #64748b;
   --color-border: #dce3ed;
   --color-accent: #3563e9;
+  --color-accent-strong: #264ec5;
   --color-success: #138a68;
   --color-warning: #c07816;
   --color-danger: #c24858;
+  --color-focus: #1747d1;
   --color-glow: rgb(53 99 233 / 9%);
 
   --space-1: 0.25rem;
@@ -25,6 +27,7 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -39,8 +42,13 @@
   --size-brand-mark: 2.5rem;
   --size-status-dot: 0.5rem;
   --size-flow-min: 10rem;
+  --size-metric-min: 9rem;
+  --size-control-height: 2.75rem;
   --width-copy: 48rem;
   --border-width: 1px;
+  --stroke-width: 2;
+  --focus-width: 3px;
+  --focus-offset: 2px;
 
   --radius-sm: 0.5rem;
   --radius-md: 0.875rem;

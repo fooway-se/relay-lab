@@ -1,0 +1,36 @@
+import type { SimulationState } from './types';
+
+export const initialSimulationState: SimulationState = {
+  nowMs: 0,
+  isRunning: false,
+  receiverStatus: 'online',
+  events: [
+    {
+      id: 'evt-001',
+      eventType: 'order.created',
+      status: 'queued',
+      attempts: 0,
+      createdAtMs: 0,
+      nextAttemptAtMs: null,
+      payload: { orderId: 'ord-2048' },
+    },
+    {
+      id: 'evt-002',
+      eventType: 'payment.received',
+      status: 'queued',
+      attempts: 0,
+      createdAtMs: 0,
+      nextAttemptAtMs: null,
+      payload: { paymentId: 'pay-731' },
+    },
+    {
+      id: 'evt-003',
+      eventType: 'inventory.updated',
+      status: 'queued',
+      attempts: 0,
+      createdAtMs: 0,
+      nextAttemptAtMs: null,
+      payload: { sku: 'sku-042' },
+    },
+  ],
+};

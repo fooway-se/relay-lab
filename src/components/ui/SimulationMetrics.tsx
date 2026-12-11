@@ -1,0 +1,37 @@
+import styles from './SimulationMetrics.module.css';
+
+interface SimulationMetricsProps {
+  queued: number;
+  delivered: number;
+  retrying: number;
+  deadLetter: number;
+}
+
+export function SimulationMetrics({
+  queued,
+  delivered,
+  retrying,
+  deadLetter,
+}: SimulationMetricsProps) {
+  const metrics = [
+    { label: 'Queued', accessibleName: 'Queued events', value: queued },
+    { label: 'Delivered', accessibleName: 'Delivered events', value: delivered },
+    { label: 'Retrying', accessibleName: 'Retrying events', value: retrying },
+    { label: 'Dead-letter', accessibleName: 'Dead-letter events', value: deadLetter },
+  ];
+
+  return (
+    <section className={styles.metrics} aria-label="Simulation metrics">
+      <dl className={styles.grid}>
+        {metrics.map((metric) => (
+          <div className={styles.item} key={metric.label}>
+            <dt className={styles.label}>{metric.label}</dt>
+            <dd className={styles.value}>
+              <output aria-label={metric.accessibleName}>{metric.value}</output>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

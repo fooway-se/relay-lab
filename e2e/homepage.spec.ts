@@ -13,7 +13,7 @@ test('recovers queued events after a receiver outage', async ({ page }) => {
 
   await expect(page.getByLabel('Retrying events')).toHaveText('0');
   await page.getByRole('button', { name: 'Take receiver offline' }).click();
-  await expect(page.getByRole('status')).toHaveText('Receiver offline');
+  await expect(page.getByText('Receiver offline', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.getByRole('button', { name: 'Pause simulation' })).toBeVisible();
@@ -21,7 +21,7 @@ test('recovers queued events after a receiver outage', async ({ page }) => {
   await expect(page.getByLabel('Retrying events')).toHaveText('3');
 
   await page.getByRole('button', { name: 'Restore receiver' }).click();
-  await expect(page.getByRole('status')).toHaveText('Receiver online');
+  await expect(page.getByText('Receiver online', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pause simulation' }).click();
   await page.clock.fastForward(3_000);
   await expect(page.getByLabel('Delivered events')).toHaveText('0');

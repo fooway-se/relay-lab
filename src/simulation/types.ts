@@ -19,11 +19,14 @@ export interface SimulatedEvent {
 
 export interface SimulationState {
   readonly nowMs: number;
+  readonly isRunning: boolean;
   readonly receiverStatus: ReceiverStatus;
   readonly events: readonly SimulatedEvent[];
 }
 
-export type SimulationAction = {
-  readonly type: 'ATTEMPT_DELIVERY';
-  readonly eventId: string;
-};
+export type SimulationAction =
+  | { readonly type: 'START' }
+  | { readonly type: 'PAUSE' }
+  | { readonly type: 'SET_RECEIVER_STATUS'; readonly status: ReceiverStatus }
+  | { readonly type: 'ATTEMPT_DELIVERY'; readonly eventId: string }
+  | { readonly type: 'TICK'; readonly dtMs: number };

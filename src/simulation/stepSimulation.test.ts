@@ -29,7 +29,7 @@ function createState(
         payload: { orderId: 'order-1' },
       },
     ],
-  } as SimulationState;
+  };
 }
 
 describe('stepSimulation', () => {

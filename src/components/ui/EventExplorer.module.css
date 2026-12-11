@@ -21,6 +21,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .heading,
@@ -53,6 +54,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.attemptList {
+  max-height: var(--size-history-max-height);
+  overflow-y: auto;
 }
 
 .eventButton {
@@ -208,4 +214,11 @@
 .replayButton:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
+}
+
+
+.historyNote {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
 }

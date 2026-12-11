@@ -80,6 +80,8 @@ Show these metrics:
 
 The estimate uses the current queue size divided by spare worker capacity (worker capacity minus incoming rate). It shows **Growing** when incoming traffic meets or exceeds capacity, **Receiver offline** during an outage, and **No capacity** when worker capacity is zero.
 
+The simulation retains up to 100 completed event records and the 50 most recent attempts per event. Older completed outcomes remain in aggregate metrics, and the event list indicates how many records were summarized. Active queued, retrying, and in-flight events remain individually modeled.
+
 When a visitor selects an event, show its ID, type, status, payload, and a timeline of attempts and status changes. An event in the DLQ can be manually replayed. The replay must appear in the timeline and count as a new attempt.
 
 ## 6. Rules and states

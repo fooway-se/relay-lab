@@ -10,6 +10,9 @@ export function createInitialSimulationState(): SimulationState {
     producerRemainder: 0,
     workerRemainder: 0,
     nextEventId: 4,
+    totalReceived: 3,
+    archivedDelivered: 0,
+    archivedDeadLetter: 0,
     events: [
       {
         id: 'evt-001',

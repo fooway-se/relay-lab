@@ -4,6 +4,8 @@ import styles from './EventExplorer.module.css';
 interface EventExplorerProps {
   readonly events: readonly SimulatedEvent[];
   readonly selectedEventId: string | null;
+  readonly totalEventsReceived: number;
+  readonly archivedEventCount: number;
   readonly onSelectEvent: (eventId: string) => void;
   readonly onReplayEvent: (eventId: string) => void;
 }
@@ -30,6 +32,8 @@ function formatOutcome(
 export function EventExplorer({
   events,
   selectedEventId,
+  totalEventsReceived,
+  archivedEventCount,
   onSelectEvent,
   onReplayEvent,
 }: EventExplorerProps) {
@@ -43,7 +47,10 @@ export function EventExplorer({
           <h2 className={styles.heading} id="recent-events-heading">
             Recent events
           </h2>
-          <span className={styles.count}>{events.length} total</span>
+          <span className={styles.count}>{totalEventsReceived} total</span>
+          {archivedEventCount > 0 && (
+            <span className={styles.count}>{archivedEventCount} older events summarized</span>
+          )}
         </header>
         {recentEvents.length > 0 ? (
           <ul className={styles.eventList}>
@@ -111,6 +118,12 @@ export function EventExplorer({
               <h3 className={styles.subheading} id="attempts-heading">
                 Delivery attempts
               </h3>
+              {selectedEvent.attempts > selectedEvent.history.length && (
+                <p className={styles.historyNote}>
+                  Showing the most recent {selectedEvent.history.length} of {selectedEvent.attempts}{' '}
+                  attempts.
+                </p>
+              )}
               {selectedEvent.history.length > 0 ? (
                 <ol className={styles.attemptList}>
                   {selectedEvent.history.map(({ attempt, atMs, outcome }, index) => (

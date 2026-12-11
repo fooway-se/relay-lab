@@ -14,14 +14,22 @@ export default function App() {
     initialSimulationState.events[0]?.id ?? null,
   );
   const queued = state.events.filter(({ status }) => status === 'queued').length;
-  const delivered = state.events.filter(({ status }) => status === 'delivered').length;
+  const delivered =
+    state.archivedDelivered +
+    state.events.filter(({ status }) => status === 'delivered').length;
   const retrying = state.events.filter(({ status }) => status === 'retry_wait').length;
   const delivering = state.events.filter(({ status }) => status === 'delivering').length;
   const flowEvents = [
     ...state.events.filter(({ status }) => status === 'delivering').slice(-3),
     ...state.events.filter(({ status }) => status === 'delivered').slice(-1),
   ];
-  const deadLetter = state.events.filter(({ status }) => status === 'dead_letter').length;
+  const deadLetter =
+    state.archivedDeadLetter +
+    state.events.filter(({ status }) => status === 'dead_letter').length;
+  const archivedEventCount = state.archivedDelivered + state.archivedDeadLetter;
+  const selectedEventIdForDetails = state.events.some(({ id }) => id === selectedEventId)
+    ? selectedEventId
+    : state.events.at(-1)?.id ?? null;
   const deliveryDelay = estimateDeliveryDelay({
     queued,
     incomingRatePerSecond: state.incomingRatePerSecond,
@@ -91,7 +99,7 @@ export default function App() {
             }
           />
           <SimulationMetrics
-            received={state.events.length}
+            received={state.totalReceived}
             queued={queued}
             delivered={delivered}
             retrying={retrying}
@@ -112,7 +120,7 @@ export default function App() {
               delivered={delivered}
               deadLetter={deadLetter}
               receiverStatus={state.receiverStatus}
-              totalEvents={state.events.length}
+              totalEvents={state.totalReceived}
               workerCapacityPerSecond={state.workerCapacityPerSecond}
               delivering={delivering}
               flowEvents={flowEvents}
@@ -126,7 +134,9 @@ export default function App() {
           </section>
           <EventExplorer
             events={state.events}
-            selectedEventId={selectedEventId}
+            selectedEventId={selectedEventIdForDetails}
+            totalEventsReceived={state.totalReceived}
+            archivedEventCount={archivedEventCount}
             onSelectEvent={setSelectedEventId}
             onReplayEvent={(eventId) =>
               dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })

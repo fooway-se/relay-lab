@@ -4,6 +4,8 @@ import type { DeliveryAttempt, SimulatedEvent, SimulationAction, SimulationState
 const MAX_RETRIES = 3;
 const BASE_RETRY_DELAY_MS = 1_000;
 const DELIVERY_DURATION_MS = 1_000;
+const MAX_ATTEMPT_HISTORY = 50;
+const MAX_RETAINED_COMPLETED_EVENTS = 100;
 const MAX_RATE_PER_SECOND = 8;
 const RATE_PER_SECOND = 1_000;
 const EVENT_TYPES = ['order.created', 'payment.received', 'inventory.updated'] as const;
@@ -85,6 +87,31 @@ function attemptDelivery(state: SimulationState, event: SimulatedEvent): Simulat
   return completeDelivery(state, startDelivery(state, event));
 }
 
+function archiveOldCompletedEvents(state: SimulationState): SimulationState {
+  const completedEvents = state.events.filter(
+    ({ status }) => status === 'delivered' || status === 'dead_letter',
+  );
+  const archiveCount = completedEvents.length - MAX_RETAINED_COMPLETED_EVENTS;
+
+  if (archiveCount <= 0) {
+    return state;
+  }
+
+  const archivedEvents = completedEvents.slice(0, archiveCount);
+  const archivedIds = new Set(archivedEvents.map(({ id }) => id));
+
+  return {
+    ...state,
+    events: state.events.filter(({ id }) => !archivedIds.has(id)),
+    archivedDelivered:
+      state.archivedDelivered +
+      archivedEvents.filter(({ status }) => status === 'delivered').length,
+    archivedDeadLetter:
+      state.archivedDeadLetter +
+      archivedEvents.filter(({ status }) => status === 'dead_letter').length,
+  };
+}
+
 function replaceEvent(
   state: SimulationState,
   eventId: string,
@@ -141,14 +168,16 @@ export function stepSimulation(
               deliveryCompletesAtMs: null,
               history: [
                 ...event.history,
-                { attempt: event.attempts + 1, atMs: state.nowMs, outcome: 'pending' },
-              ],
+                { attempt: event.attempts + 1, atMs: state.nowMs, outcome: 'pending' as const },
+              ].slice(-MAX_ATTEMPT_HISTORY),
             }
           : event,
       );
     case 'ATTEMPT_DELIVERY':
-      return replaceEvent(state, action.eventId, (event) =>
-        event.status === 'queued' ? attemptDelivery(state, event) : event,
+      return archiveOldCompletedEvents(
+        replaceEvent(state, action.eventId, (event) =>
+          event.status === 'queued' ? attemptDelivery(state, event) : event,
+        ),
       );
     case 'TICK': {
       if (!state.isRunning || action.dtMs <= 0) {
@@ -174,6 +203,7 @@ export function stepSimulation(
         producerRemainder: producerCredit - generatedCount,
         workerRemainder: workerCredit - Math.floor(workerCredit),
         nextEventId,
+        totalReceived: state.totalReceived + generatedCount,
         events: [...state.events, ...newEvents],
       };
       const completedEvents = advancedState.events.map((event) => {
@@ -199,7 +229,7 @@ export function stepSimulation(
         return startDelivery(advancedState, event);
       });
 
-      return { ...advancedState, events };
+      return archiveOldCompletedEvents({ ...advancedState, events });
     }
   }
 }

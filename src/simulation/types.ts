@@ -35,6 +35,9 @@ export interface SimulationState {
   readonly producerRemainder: number;
   readonly workerRemainder: number;
   readonly nextEventId: number;
+  readonly totalReceived: number;
+  readonly archivedDelivered: number;
+  readonly archivedDeadLetter: number;
   readonly events: readonly SimulatedEvent[];
 }
 

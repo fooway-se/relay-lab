@@ -2,18 +2,30 @@
 
 **A visual webhook reliability sandbox.**
 
-RelayLab is a browser-based simulation of an integration flow. It will show events moving through a producer, queue, workers, and receiver, including retries and recovery when the receiver becomes unavailable.
+RelayLab is an interactive, browser-only simulation of a webhook delivery system. Synthetic events move through a producer, queue, workers, and receiver. Visitors can trigger an outage, observe retries, follow events into the dead-letter queue (DLQ), and replay them.
 
-## Status
+## Current implementation
 
-The project is in early implementation. The MVP runs entirely in the browser with synthetic events. It does not send real webhook requests and does not require a backend or database.
+The MVP runs entirely in the browser. It sends no real webhook requests and needs no backend or database. The interface is available in English and Swedish.
+
+The simulation includes:
+
+- adjustable incoming rate and worker capacity;
+- manual receiver outages and a prepared five-second outage scenario;
+- retry backoff of 1, 2, and 4 simulated seconds, followed by DLQ after four failed delivery attempts;
+- animated delivery, retry, DLQ, and replay paths;
+- individual and batch replay from event history, plus a one-click action for the latest DLQ event;
+- live metrics, event details, delivery history, and reset controls.
+
+See the [functional specification](docs/SPECS.md) for the current behavior and MVP boundaries.
 
 ## Stack
 
 - React 19 and TypeScript
 - Vite
 - pnpm, pinned in `package.json` with a committed lockfile
-- Vitest for simulation logic and Playwright for browser flows
+- Vitest for unit and simulation logic tests
+- Playwright for browser tests
 - Docker multi-stage build with Nginx serving the static app
 
 ## Local development
@@ -42,7 +54,3 @@ docker run --rm -p 8080:80 relaylab
 ```
 
 Then open `http://localhost:8080`.
-
-## Documentation
-
-- [Functional specification](docs/SPECS.md)

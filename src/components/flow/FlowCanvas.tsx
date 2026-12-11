@@ -8,6 +8,7 @@ interface FlowCanvasProps {
   deadLetter: number;
   receiverStatus: ReceiverStatus;
   totalEvents: number;
+  workerCapacityPerSecond: number;
 }
 
 export function FlowCanvas({
@@ -17,11 +18,16 @@ export function FlowCanvas({
   deadLetter,
   receiverStatus,
   totalEvents,
+  workerCapacityPerSecond,
 }: FlowCanvasProps) {
   const nodes = [
-    { label: 'Producer', detail: `${totalEvents} sample events`, status: 'normal' },
+    { label: 'Producer', detail: `${totalEvents} events received`, status: 'normal' },
     { label: 'Queue', detail: `${queued} queued`, status: 'normal' },
-    { label: 'Workers', detail: `${retrying} retrying · ${deadLetter} dead-letter`, status: 'normal' },
+    {
+      label: 'Workers',
+      detail: `${workerCapacityPerSecond}/s capacity · ${retrying} retrying`,
+      status: 'normal',
+    },
     { label: 'Receiver', detail: receiverStatus, status: receiverStatus },
   ];
 
@@ -34,8 +40,8 @@ export function FlowCanvas({
     >
       <title id="flow-title">Webhook event flow</title>
       <desc id="flow-description">
-        {totalEvents} sample events flow from the producer through a queue and workers to a{' '}
-        {receiverStatus} receiver. {delivered} have been delivered.
+        {totalEvents} events flow from the producer through a queue and workers to a{' '}
+        {receiverStatus} receiver. {delivered} delivered and {deadLetter} dead-lettered.
       </desc>
       <defs>
         <marker

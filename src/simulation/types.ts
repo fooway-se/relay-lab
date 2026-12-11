@@ -21,6 +21,11 @@ export interface SimulationState {
   readonly nowMs: number;
   readonly isRunning: boolean;
   readonly receiverStatus: ReceiverStatus;
+  readonly incomingRatePerSecond: number;
+  readonly workerCapacityPerSecond: number;
+  readonly producerRemainder: number;
+  readonly workerRemainder: number;
+  readonly nextEventId: number;
   readonly events: readonly SimulatedEvent[];
 }
 
@@ -28,5 +33,7 @@ export type SimulationAction =
   | { readonly type: 'START' }
   | { readonly type: 'PAUSE' }
   | { readonly type: 'SET_RECEIVER_STATUS'; readonly status: ReceiverStatus }
+  | { readonly type: 'SET_INCOMING_RATE'; readonly value: number }
+  | { readonly type: 'SET_WORKER_CAPACITY'; readonly value: number }
   | { readonly type: 'ATTEMPT_DELIVERY'; readonly eventId: string }
   | { readonly type: 'TICK'; readonly dtMs: number };

@@ -1,6 +1,7 @@
 import styles from './SimulationMetrics.module.css';
 
 interface SimulationMetricsProps {
+  received: number;
   queued: number;
   delivered: number;
   retrying: number;
@@ -8,12 +9,14 @@ interface SimulationMetricsProps {
 }
 
 export function SimulationMetrics({
+  received,
   queued,
   delivered,
   retrying,
   deadLetter,
 }: SimulationMetricsProps) {
   const metrics = [
+    { label: 'Received', accessibleName: 'Events received', value: received },
     { label: 'Queued', accessibleName: 'Queued events', value: queued },
     { label: 'Delivered', accessibleName: 'Delivered events', value: delivered },
     { label: 'Retrying', accessibleName: 'Retrying events', value: retrying },

@@ -45,7 +45,7 @@ export default function App() {
           </h1>
           <p className={styles.tagline}>A visual webhook reliability sandbox</p>
           <p className={styles.description}>
-            Take the receiver offline, watch events queue, and bring it back to see retries recover.
+            Adjust traffic and worker capacity, trigger an outage, and watch the queue recover.
           </p>
         </section>
 
@@ -53,6 +53,8 @@ export default function App() {
           <SimulationControls
             isRunning={state.isRunning}
             receiverStatus={state.receiverStatus}
+            incomingRatePerSecond={state.incomingRatePerSecond}
+            workerCapacityPerSecond={state.workerCapacityPerSecond}
             onToggleRunning={() =>
               dispatch({ type: state.isRunning ? 'PAUSE' : 'START' })
             }
@@ -62,8 +64,13 @@ export default function App() {
                 status: state.receiverStatus === 'online' ? 'offline' : 'online',
               })
             }
+            onIncomingRateChange={(value) => dispatch({ type: 'SET_INCOMING_RATE', value })}
+            onWorkerCapacityChange={(value) =>
+              dispatch({ type: 'SET_WORKER_CAPACITY', value })
+            }
           />
           <SimulationMetrics
+            received={state.events.length}
             queued={queued}
             delivered={delivered}
             retrying={retrying}
@@ -83,6 +90,7 @@ export default function App() {
               deadLetter={deadLetter}
               receiverStatus={state.receiverStatus}
               totalEvents={state.events.length}
+              workerCapacityPerSecond={state.workerCapacityPerSecond}
             />
           </section>
         </div>

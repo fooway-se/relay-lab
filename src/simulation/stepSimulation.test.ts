@@ -36,7 +36,7 @@ function createState(
         payload: { orderId: 'order-1' },
       },
     ],
-  } as SimulationState;
+  };
 }
 
 function createEmptyState(
@@ -53,7 +53,7 @@ function createEmptyState(
     workerRemainder: 0,
     nextEventId: 1,
     events: [],
-  } as SimulationState;
+  };
 }
 
 describe('stepSimulation', () => {

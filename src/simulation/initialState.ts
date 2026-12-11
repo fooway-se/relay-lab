@@ -4,6 +4,11 @@ export const initialSimulationState: SimulationState = {
   nowMs: 0,
   isRunning: false,
   receiverStatus: 'online',
+  incomingRatePerSecond: 2,
+  workerCapacityPerSecond: 3,
+  producerRemainder: 0,
+  workerRemainder: 0,
+  nextEventId: 4,
   events: [
     {
       id: 'evt-001',

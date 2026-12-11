@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatEventStatus, translations, type Language } from '../../i18n';
 import type { ReceiverStatus, SimulatedEvent } from '../../simulation/types';
 import { FlowNode, type FlowNodeData } from './FlowNode';
@@ -24,6 +24,33 @@ const retryRoute = 'M 850 160 C 810 270 710 300 600 220';
 const deadLetterRoute = 'M 850 160 C 900 220 870 330 800 370';
 const replayRoute = 'M 800 370 C 660 410 430 400 350 280';
 
+type FlowMotionRoute = 'delivery' | 'retry' | 'deadLetter' | 'replay';
+type MotionProgress = { route: FlowMotionRoute; elapsedMs: number; lastFrameAt: number | null };
+
+const motionRoutes: Record<FlowMotionRoute, string> = {
+  delivery: deliveryRoute,
+  retry: retryRoute,
+  deadLetter: deadLetterRoute,
+  replay: replayRoute,
+};
+
+const motionDurations: Record<FlowMotionRoute, number> = {
+  delivery: 850,
+  retry: 650,
+  deadLetter: 650,
+  replay: 750,
+};
+
+function getMotionRoute(event: SimulatedEvent): FlowMotionRoute | null {
+  if (event.status === 'delivering') return 'delivery';
+  if (event.status === 'retry_wait') return 'retry';
+  if (event.status === 'dead_letter') return 'deadLetter';
+  if (event.status === 'queued' && event.attempts > 0 && event.history.at(-1)?.outcome === 'pending') {
+    return 'replay';
+  }
+  return null;
+}
+
 export function FlowCanvas({
   queued,
   retrying,
@@ -37,25 +64,82 @@ export function FlowCanvas({
   isRunning,
   language,
 }: FlowCanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const routeRefs = useRef<Record<FlowMotionRoute, SVGPathElement | null>>({
+    delivery: null,
+    retry: null,
+    deadLetter: null,
+    replay: null,
+  });
+  const tokenRefs = useRef(new Map<string, SVGGElement>());
+  const progressByEvent = useRef(new Map<string, MotionProgress>());
+  const flowEventsRef = useRef(flowEvents);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  flowEventsRef.current = flowEvents;
+  const motionSignature = flowEvents
+    .map((event) => `${event.id}:${getMotionRoute(event) ?? 'static'}`)
+    .join('|');
 
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncAnimationPlayback = () => {
-      if (isRunning && !reducedMotion.matches) {
-        svg.unpauseAnimations();
-      } else {
-        svg.pauseAnimations();
+    const syncMotionPreference = () => setPrefersReducedMotion(reducedMotion.matches);
+
+    syncMotionPreference();
+    reducedMotion.addEventListener('change', syncMotionPreference);
+    return () => reducedMotion.removeEventListener('change', syncMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    if (!isRunning || prefersReducedMotion) {
+      for (const progress of progressByEvent.current.values()) progress.lastFrameAt = null;
+      return undefined;
+    }
+
+    let frameId = 0;
+    const animatePackets = (now: number) => {
+      const activeIds = new Set<string>();
+      const routeIndexes = new Map<FlowMotionRoute, number>();
+
+      for (const event of flowEventsRef.current) {
+        const routeName = getMotionRoute(event);
+        const token = tokenRefs.current.get(event.id);
+        const route = routeName ? routeRefs.current[routeName] : null;
+        if (!routeName || !token || !route) continue;
+
+        const routeIndex = routeIndexes.get(routeName) ?? 0;
+        routeIndexes.set(routeName, routeIndex + 1);
+        activeIds.add(event.id);
+        let progress = progressByEvent.current.get(event.id);
+        if (!progress || progress.route !== routeName) {
+          progress = { route: routeName, elapsedMs: routeIndex * 190, lastFrameAt: now };
+        } else if (progress.lastFrameAt !== null) {
+          progress.elapsedMs += now - progress.lastFrameAt;
+          progress.lastFrameAt = now;
+        } else {
+          progress.lastFrameAt = now;
+        }
+        progressByEvent.current.set(event.id, progress);
+
+        const length = route.getTotalLength();
+        const duration = motionDurations[routeName];
+        const distance = length * Math.min(progress.elapsedMs / duration, 1);
+        const point = route.getPointAtLength(distance);
+        const nextPoint = route.getPointAtLength(Math.min(distance + 1, length));
+        const angle = Math.atan2(nextPoint.y - point.y, nextPoint.x - point.x) * (180 / Math.PI);
+        token.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
       }
+
+      for (const eventId of progressByEvent.current.keys()) {
+        if (!activeIds.has(eventId)) progressByEvent.current.delete(eventId);
+      }
+      frameId = window.requestAnimationFrame(animatePackets);
     };
 
-    syncAnimationPlayback();
-    reducedMotion.addEventListener('change', syncAnimationPlayback);
-    return () => reducedMotion.removeEventListener('change', syncAnimationPlayback);
-  }, [isRunning]);
+    frameId = window.requestAnimationFrame(animatePackets);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      for (const progress of progressByEvent.current.values()) progress.lastFrameAt = null;
+    };
+  }, [isRunning, motionSignature, prefersReducedMotion]);
 
   const copy = translations[language].flow;
   const receiverLabel = receiverStatus === 'online' ? copy.receiverOnlineShort : copy.receiverOfflineShort;
@@ -81,7 +165,6 @@ export function FlowCanvas({
   return (
     <>
       <svg
-        ref={svgRef}
         className={styles.canvas}
         viewBox="0 0 1000 460"
         role="img"
@@ -97,11 +180,11 @@ export function FlowCanvas({
           </linearGradient>
         </defs>
         <path className={styles.routeGlow} d={deliveryRoute} aria-hidden="true" />
-        <path className={styles.route} d={deliveryRoute} aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.delivery = element; }} className={styles.route} d={deliveryRoute} aria-hidden="true" />
         <path className={styles.motionTrack} d={deliveryRoute} aria-hidden="true" />
-        <path className={styles.retryRoute} d={retryRoute} aria-hidden="true" />
-        <path className={styles.deadLetterRoute} d={deadLetterRoute} aria-hidden="true" />
-        <path className={styles.replayRoute} d={replayRoute} aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.retry = element; }} className={styles.retryRoute} d={retryRoute} aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.deadLetter = element; }} className={styles.deadLetterRoute} d={deadLetterRoute} aria-hidden="true" />
+        <path ref={(element) => { routeRefs.current.replay = element; }} className={styles.replayRoute} d={replayRoute} aria-hidden="true" />
         <text className={`${styles.routeLabel} ${styles.retryLabel}`} x="690" y="252">
           {copy.retryPathLabel}
         </text>
@@ -110,44 +193,28 @@ export function FlowCanvas({
         </text>
         {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
         {flowEvents.map((event) => {
-          const replayingEvent =
-            event.status === 'queued' &&
-            event.attempts > 0 &&
-            event.history.at(-1)?.outcome === 'pending';
-          const motionPath =
-            event.status === 'delivering'
-              ? deliveryRoute
-              : event.status === 'retry_wait'
-                ? retryRoute
-                : event.status === 'dead_letter'
-                  ? deadLetterRoute
-                  : replayingEvent
-                    ? replayRoute
-                    : null;
+          const motionRoute = getMotionRoute(event);
+          const motionPath = motionRoute ? motionRoutes[motionRoute] : undefined;
 
           return (
             <g
+              ref={(element) => {
+                if (element) tokenRefs.current.set(event.id, element);
+                else tokenRefs.current.delete(event.id);
+              }}
               className={styles.eventToken}
               data-event-id={event.id}
               data-status={event.status}
               data-running={isRunning}
+              data-motion-path={motionPath}
               key={event.id}
               transform={event.status === 'delivered' ? 'translate(850 160)' : undefined}
               aria-hidden="true"
             >
               <title>{event.id}: {formatEventStatus(event.status, language)}</title>
-              <rect className={styles.tokenHalo} x="-15" y="-10" width="30" height="20" rx="8" />
-              <rect className={styles.tokenBody} data-packet-body x="-10" y="-7" width="20" height="14" rx="4" />
-              <path className={styles.tokenGlyph} data-packet-glyph d="M -5 -2 H 2 M -5 2 H 0 M 4 -3 L 7 0 L 4 3" />
-              {motionPath && (
-                <animateMotion
-                  dur={event.status === 'delivering' ? '1s' : '650ms'}
-                  path={motionPath}
-                  repeatCount="1"
-                  fill="freeze"
-                  rotate="auto"
-                />
-              )}
+              <rect className={styles.tokenHalo} x="-20" y="-15" width="40" height="30" rx="11" />
+              <rect className={styles.tokenBody} data-packet-body x="-14" y="-10" width="28" height="20" rx="5" />
+              <path className={styles.tokenGlyph} data-packet-glyph d="M -8 -3 H 3 M -8 3 H -1 M 4 -4 L 8 0 L 4 4" />
             </g>
           );
         })}

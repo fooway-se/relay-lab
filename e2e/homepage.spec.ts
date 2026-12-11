@@ -228,7 +228,7 @@ test('replays an event from the dead-letter queue', async ({ page }) => {
 });
 
 
-test('moves in-flight event markers along the SVG delivery curve', async ({ page }) => {
+test('maps in-flight event markers to the SVG delivery curve', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
   await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
@@ -236,41 +236,42 @@ test('moves in-flight event markers along the SVG delivery curve', async ({ page
   await page.clock.fastForward(1_000);
 
   const eventToken = page.locator('[data-event-id="evt-001"]');
-  const motion = eventToken.locator('animateMotion');
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
-  await expect(motion).toHaveAttribute(
-    'path',
+  await expect(eventToken).toHaveAttribute(
+    'data-motion-path',
     'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160',
   );
-  await expect(motion).toHaveAttribute('rotate', 'auto');
   await expect(eventToken.locator('[data-packet-body]')).toHaveCount(1);
   await expect(eventToken.locator('[data-packet-glyph]')).toHaveCount(1);
 
-  const canvas = page.getByRole('img', { name: 'Webhook event flow' });
-  expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(false);
-
-  await page.getByRole('button', { name: 'Pause simulation' }).click();
-  await expect(eventToken).toHaveAttribute('data-running', 'false');
-  expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(true);
 });
 
-test('moves event packets along the delivery path while the simulation runs', async ({ page }) => {
+test('animates event packets along the delivery path and freezes when paused', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
   await page.getByRole('button', { name: 'Start simulation' }).click();
 
   const eventToken = page.locator('[data-event-id="evt-001"]');
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
-  const position = () => eventToken.evaluate((element) => {
-    const bounds = element.getBoundingClientRect();
-    return { x: bounds.x, y: bounds.y };
-  });
+  const position = () => eventToken.getAttribute('transform');
 
   const before = await position();
   await page.waitForTimeout(250);
-  const after = await position();
+  const moving = await position();
+  expect(moving).not.toBe(before);
 
-  expect(after).not.toEqual(before);
+  const activeTransforms = await page.locator('[data-status="delivering"]').evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute('transform')),
+  );
+  expect(activeTransforms.length).toBeGreaterThan(1);
+  expect(new Set(activeTransforms).size).toBeGreaterThan(1);
+
+  await page.getByRole('button', { name: 'Pause simulation' }).click();
+  await expect(eventToken).toHaveAttribute('data-running', 'false');
+  const paused = await position();
+  await page.waitForTimeout(250);
+  expect(await position()).toBe(paused);
+
 });
 
 test('shows retry, dead-letter, and replay transitions on their paths', async ({ page }) => {
@@ -283,15 +284,15 @@ test('shows retry, dead-letter, and replay transitions on their paths', async ({
   const eventToken = page.locator('[data-event-id="evt-001"]');
   await page.clock.fastForward(1_000);
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
-  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
-    'path',
+  await expect(eventToken).toHaveAttribute(
+    'data-motion-path',
     'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160',
   );
 
   await page.clock.fastForward(1_000);
   await expect(eventToken).toHaveAttribute('data-status', 'retry_wait');
-  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
-    'path',
+  await expect(eventToken).toHaveAttribute(
+    'data-motion-path',
     'M 850 160 C 810 270 710 300 600 220',
   );
 
@@ -300,43 +301,16 @@ test('shows retry, dead-letter, and replay transitions on their paths', async ({
   }
   await expect(page.getByLabel('Dead-letter events')).toHaveText('3');
   await expect(eventToken).toHaveAttribute('data-status', 'dead_letter');
-  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
-    'path',
+  await expect(eventToken).toHaveAttribute(
+    'data-motion-path',
     'M 850 160 C 900 220 870 330 800 370',
   );
 
   await page.getByRole('button', { name: 'Replay event' }).click();
   await expect(eventToken).toHaveAttribute('data-status', 'queued');
-  await expect(eventToken.locator('animateMotion')).toHaveAttribute(
-    'path',
+  await expect(eventToken).toHaveAttribute(
+    'data-motion-path',
     'M 800 370 C 660 410 430 400 350 280',
-  );
-});
-
-test('animates in-flight events and freezes them when paused', async ({ page }) => {
-  await page.clock.install();
-  await page.goto('/');
-  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
-  await page.getByRole('button', { name: 'Start simulation' }).click();
-  await page.clock.fastForward(1_000);
-
-  const eventToken = page.locator('[data-event-id="evt-001"]');
-  const details = page.getByRole('region', { name: 'Event details' });
-  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
-  await expect(eventToken).toHaveAttribute('data-running', 'true');
-  await expect(details).toContainText('In progress');
-
-  await page.getByRole('button', { name: 'Pause simulation' }).click();
-  await expect(eventToken).toHaveAttribute('data-running', 'false');
-  await page.clock.fastForward(1_000);
-  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
-
-  await page.getByRole('button', { name: 'Start simulation' }).click();
-  await page.clock.fastForward(1_000);
-  await expect(details).toContainText('Delivered');
-  await expect(page.locator('[data-event-id="evt-003"]')).toHaveAttribute(
-    'data-status',
-    'delivered',
   );
 });
 

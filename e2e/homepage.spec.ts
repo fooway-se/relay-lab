@@ -145,8 +145,10 @@ test('animates in-flight events and freezes them when paused', async ({ page }) 
   await page.clock.fastForward(1_000);
 
   const eventToken = page.locator('[data-event-id="evt-001"]');
+  const details = page.getByRole('region', { name: 'Event details' });
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
   await expect(eventToken).toHaveAttribute('data-running', 'true');
+  await expect(details).toContainText('In progress');
 
   await page.getByRole('button', { name: 'Pause simulation' }).click();
   await expect(eventToken).toHaveAttribute('data-running', 'false');

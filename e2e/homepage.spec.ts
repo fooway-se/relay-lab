@@ -163,3 +163,20 @@ test('animates in-flight events and freezes them when paused', async ({ page }) 
     'delivered',
   );
 });
+
+test('estimates delivery delay from queue, rates, capacity, and receiver status', async ({ page }) => {
+  await page.goto('/');
+  const estimate = page.getByLabel('Estimated delivery delay');
+  await expect(estimate).toHaveText('~3.0s');
+
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('End');
+  await expect(estimate).toHaveText('Growing');
+
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await expect(estimate).toHaveText('Receiver offline');
+
+  await page.getByRole('button', { name: 'Restore receiver' }).click();
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('slider', { name: 'Worker capacity' }).press('Home');
+  await expect(estimate).toHaveText('No capacity');
+});

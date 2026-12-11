@@ -265,3 +265,36 @@ test('runs a bilingual outage scenario that recovers after five simulated second
   await expect(swedishControls.getByText('Mottagare online', { exact: true })).toBeVisible();
   await expect(swedishControls.getByText(/Avbrottsscenariot pågår/)).toHaveCount(0);
 });
+
+
+test('replays selected dead-letter events as a batch', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  for (let second = 0; second < 12; second += 1) {
+    await page.clock.fastForward(1_000);
+  }
+  await expect(page.getByLabel('Dead-letter events')).toHaveText('3');
+
+  const eventList = page.getByRole('region', { name: 'Recent events' });
+  const firstSelection = eventList.getByRole('checkbox', { name: 'Select evt-001 to replay' });
+  const secondSelection = eventList.getByRole('checkbox', { name: 'Select evt-002 to replay' });
+  await firstSelection.check({ timeout: 3_000 });
+  await secondSelection.check();
+  await expect(page.getByRole('button', { name: 'Replay selected (2)' })).toBeEnabled();
+
+  await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Svenska' }).click();
+  const swedishEventList = page.getByRole('region', { name: 'Senaste händelser' });
+  await expect(swedishEventList.getByRole('checkbox', { name: 'Välj evt-001 för återuppspelning' })).toBeChecked();
+  await page.getByRole('button', { name: 'Spela upp valda (2)' }).click();
+
+  const details = page.getByRole('region', { name: 'Händelsedetaljer' });
+  await expect(details).toContainText('Försök 5');
+  await expect(details).toContainText('I kö');
+  await expect(page.getByLabel('Händelser i kö')).toHaveText('2');
+  await expect(page.getByLabel('Händelser i dead letter-kön')).toHaveText('1');
+  await expect(swedishEventList.getByRole('button', { name: /evt-003.*Dead letter/ })).toBeVisible();
+  await expect(swedishEventList.getByRole('checkbox')).toHaveCount(1);
+});

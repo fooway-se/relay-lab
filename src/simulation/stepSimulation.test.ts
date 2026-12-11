@@ -514,4 +514,50 @@ describe('stepSimulation', () => {
     expect(next.events[0].history.at(-1)).toMatchObject({ attempt: 56, outcome: 'pending' });
   });
 
+
+  it('replays selected dead-letter events together and ignores ineligible IDs', () => {
+    const history: DeliveryAttempt[] = [
+      { attempt: 1, atMs: 1_000, outcome: 'failed' },
+      { attempt: 2, atMs: 2_000, outcome: 'failed' },
+      { attempt: 3, atMs: 4_000, outcome: 'failed' },
+      { attempt: 4, atMs: 8_000, outcome: 'failed' },
+    ];
+    const base = createState(12_000, 4, { eventStatus: 'dead_letter', history });
+    const first = base.events[0];
+    const second = { ...first, id: 'evt-2' };
+    const unselectedDeadLetter = { ...first, id: 'evt-3' };
+    const queuedEvent = {
+      ...first,
+      id: 'evt-4',
+      status: 'queued' as const,
+      attempts: 0,
+      retryCount: 0,
+      history: [],
+    };
+    const state = { ...base, events: [first, second, unselectedDeadLetter, queuedEvent] };
+
+    const next = stepSimulation(state, {
+      type: 'REPLAY_DEAD_LETTER_BATCH',
+      eventIds: ['evt-1', 'evt-2', 'evt-2', 'evt-4', 'missing'],
+    });
+
+    for (const event of next.events.slice(0, 2)) {
+      expect(event).toMatchObject({ status: 'queued', attempts: 5, retryCount: 0 });
+      expect(event.history.at(-1)).toEqual({ attempt: 5, atMs: 12_000, outcome: 'pending' });
+    }
+    expect(next.events[2]).toBe(unselectedDeadLetter);
+    expect(next.events[3]).toBe(queuedEvent);
+  });
+
+  it('does not change simulation state when batch replay has no eligible events', () => {
+    const state = createState(12_000, 0);
+
+    const next = stepSimulation(state, {
+      type: 'REPLAY_DEAD_LETTER_BATCH',
+      eventIds: ['evt-1', 'missing'],
+    });
+
+    expect(next).toBe(state);
+  });
+
 });

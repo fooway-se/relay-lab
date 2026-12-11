@@ -215,6 +215,7 @@ test('summarizes older completed events while preserving totals', async ({ page 
 });
 
 test('switches the complete interface between English and Swedish', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Svenska' }).click({ timeout: 3_000 });
 
@@ -228,7 +229,16 @@ test('switches the complete interface between English and Swedish', async ({ pag
   await expect(page.getByRole('region', { name: 'Händelsedetaljer' })).toContainText('Leveransförsök');
   await expect(page.getByRole('region', { name: 'Trafikflöde' })).toContainText('Kön håller händelser');
 
+  await page.getByRole('button', { name: 'Stäng av mottagaren' }).click();
+  await page.getByRole('button', { name: 'Starta simulering' }).click();
+  await page.clock.fastForward(2_000);
+  const details = page.getByRole('region', { name: 'Händelsedetaljer' });
+  await expect(details).toContainText('Försök 1');
+  await expect(details).toContainText('Misslyckades');
+
+  await page.getByRole('button', { name: 'Pausa simulering' }).click();
+  const receivedCount = await page.getByLabel('Händelser mottagna').textContent();
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'Simulation controls' })).toBeVisible();
-  await expect(page.getByLabel('Events received')).toHaveText('3');
+  await expect(page.getByLabel('Events received')).toHaveText(receivedCount ?? '');
 });

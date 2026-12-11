@@ -238,7 +238,10 @@ test('moves in-flight event markers along the SVG delivery curve', async ({ page
   const eventToken = page.locator('[data-event-id="evt-001"]');
   const motion = eventToken.locator('animateMotion');
   await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  await expect(eventToken.locator('[data-packet-body]')).toHaveCount(1);
+  await expect(eventToken.locator('[data-packet-glyph]')).toHaveCount(1);
   await expect(motion).toHaveAttribute('path', 'M 600 220 C 710 220 740 160 850 160');
+  await expect(motion).toHaveAttribute('rotate', 'auto');
 
   const canvas = page.getByRole('img', { name: 'Webhook event flow' });
   expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(false);

@@ -297,4 +297,30 @@ describe('stepSimulation', () => {
     expect(next).toBe(state);
   });
 
+
+  it('starts a fresh retry cycle when replayed delivery fails', () => {
+    const history: DeliveryAttempt[] = [
+      { attempt: 1, atMs: 1_000, outcome: 'failed' },
+      { attempt: 2, atMs: 2_000, outcome: 'failed' },
+      { attempt: 3, atMs: 4_000, outcome: 'failed' },
+      { attempt: 4, atMs: 8_000, outcome: 'failed' },
+    ];
+    const state = createState(9_000, 4, {
+      eventStatus: 'dead_letter',
+      history,
+    });
+    const replayed = stepSimulation(state, {
+      type: 'REPLAY_DEAD_LETTER',
+      eventId: 'evt-1',
+    } as unknown as SimulationAction);
+    const next = stepSimulation(replayed, { type: 'TICK', dtMs: 1_000 });
+
+    expect(next.events[0]).toMatchObject({
+      status: 'retry_wait',
+      attempts: 5,
+      nextAttemptAtMs: 11_000,
+      history: [...history, { attempt: 5, atMs: 10_000, outcome: 'failed' }],
+    });
+  });
+
 });

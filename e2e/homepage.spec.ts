@@ -17,6 +17,31 @@ test('shows a dark Fooway-style sandbox with the flow visible at desktop load', 
   await expect(page.getByRole('img', { name: 'Webhook event flow' })).toBeInViewport({ ratio: 0.25 });
 });
 
+test('organizes existing controls into traffic and failure panels with a full-width metrics strip', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+
+  const controls = page.getByRole('region', { name: 'Simulation controls' });
+  await expect(controls.getByRole('heading', { name: 'Traffic & capacity' })).toBeVisible();
+  await expect(controls.getByRole('heading', { name: 'Failure injection' })).toBeVisible();
+
+  const flowBounds = await page.getByRole('region', { name: 'Live traffic flow' }).boundingBox();
+  const metricsBounds = await page.getByRole('region', { name: 'Simulation metrics' }).boundingBox();
+  expect(metricsBounds?.width).toBeGreaterThan(flowBounds?.width ?? 0);
+
+  await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Svenska' }).click();
+  await expect(page.getByRole('region', { name: 'Simuleringskontroller' }).getByRole('heading', { name: 'Trafik och kapacitet' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Simuleringskontroller' }).getByRole('heading', { name: 'Feltest' })).toBeVisible();
+});
+
+test('gives the delivery flow more canvas space on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+
+  const canvasBounds = await page.getByRole('img', { name: 'Webhook event flow' }).boundingBox();
+  expect(canvasBounds?.height).toBeGreaterThan((canvasBounds?.width ?? 0) * 0.25);
+});
+
 test('keeps the language switch compact', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
@@ -42,7 +67,7 @@ test('fits the language switch and primary controls in a mobile viewport', async
   await expect(page.getByRole('button', { name: 'Run outage scenario' })).toBeVisible();
   const mobileFlow = page.getByRole('list', { name: 'Webhook event flow' });
   await expect(mobileFlow).toBeVisible();
-  await expect(mobileFlow.getByRole('listitem')).toHaveCount(4);
+  await expect(mobileFlow.getByRole('listitem')).toHaveCount(5);
 });
 
 test('shows the RelayLab sandbox entry point', async ({ page }) => {

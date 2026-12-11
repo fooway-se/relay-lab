@@ -254,6 +254,25 @@ test('moves in-flight event markers along the SVG delivery curve', async ({ page
   expect(await canvas.evaluate((svg) => (svg as SVGSVGElement).animationsPaused())).toBe(true);
 });
 
+test('moves event packets along the delivery path while the simulation runs', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('Home');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+
+  const eventToken = page.locator('[data-event-id="evt-001"]');
+  await expect(eventToken).toHaveAttribute('data-status', 'delivering');
+  const position = () => eventToken.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return { x: bounds.x, y: bounds.y };
+  });
+
+  const before = await position();
+  await page.waitForTimeout(250);
+  const after = await position();
+
+  expect(after).not.toEqual(before);
+});
+
 test('shows retry, dead-letter, and replay transitions on their paths', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');

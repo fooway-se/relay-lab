@@ -127,17 +127,7 @@
 }
 
 .eventToken {
-  transform-box: view-box;
-  transform-origin: 0 0;
   pointer-events: none;
-}
-
-.eventToken[data-status='delivering'] {
-  animation: event-flight var(--duration-event-flight) linear both;
-}
-
-.eventToken[data-status='delivering'][data-running='false'] {
-  animation-play-state: paused;
 }
 
 .token {
@@ -149,19 +139,6 @@
 
 .eventToken[data-status='delivered'] .token {
   fill: var(--color-success);
-}
-
-@keyframes event-flight {
-  to {
-    transform: translateX(var(--flow-animation-distance));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .eventToken[data-status='delivering'] {
-    animation: none;
-    transform: translateX(var(--flow-animation-distance));
-  }
 }
 
 .mobileFlow {

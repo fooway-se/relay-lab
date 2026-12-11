@@ -64,7 +64,6 @@
   --stroke-width: 2;
   --focus-width: 3px;
   --focus-offset: 2px;
-  --duration-event-flight: 1s;
   --flow-track-dash: 0.25rem 0.25rem;
 
   --radius-sm: 0.25rem;
@@ -74,6 +73,5 @@
   --shadow-status-glow: 0 0 0.75rem rgb(42 214 161 / 48%);
   --shadow-accent-glow: 0 0 1.25rem rgb(65 229 251 / 28%);
   --filter-flow-glow: drop-shadow(0 0 0.75rem rgb(35 217 249 / 36%));
-  --flow-animation-distance: 26%;
   --layout-width: 90rem;
 }

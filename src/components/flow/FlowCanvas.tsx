@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { formatEventStatus, translations, type Language } from '../../i18n';
 import type { ReceiverStatus, SimulatedEvent } from '../../simulation/types';
 import { FlowNode, type FlowNodeData } from './FlowNode';
@@ -18,8 +19,9 @@ interface FlowCanvasProps {
   language: Language;
 }
 
-const deliveryRoute = 'M 110 340 C 220 340 240 280 350 280 S 490 220 600 220 S 740 160 850 160';
+const deliveryRoute = 'M 110 340 C 220 340 240 280 350 280 C 460 280 490 220 600 220 C 710 220 740 160 850 160';
 const deadLetterRoute = 'M 600 220 C 690 250 685 370 800 370';
+const deliverySegment = 'M 600 220 C 710 220 740 160 850 160';
 
 export function FlowCanvas({
   queued,
@@ -34,6 +36,26 @@ export function FlowCanvas({
   isRunning,
   language,
 }: FlowCanvasProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncAnimationPlayback = () => {
+      if (isRunning && !reducedMotion.matches) {
+        svg.unpauseAnimations();
+      } else {
+        svg.pauseAnimations();
+      }
+    };
+
+    syncAnimationPlayback();
+    reducedMotion.addEventListener('change', syncAnimationPlayback);
+    return () => reducedMotion.removeEventListener('change', syncAnimationPlayback);
+  }, [isRunning]);
+
   const copy = translations[language].flow;
   const receiverLabel = receiverStatus === 'online' ? copy.receiverOnlineShort : copy.receiverOfflineShort;
   const description = language === 'en'
@@ -58,6 +80,7 @@ export function FlowCanvas({
   return (
     <>
       <svg
+        ref={svgRef}
         className={styles.canvas}
         viewBox="0 0 1000 460"
         role="img"
@@ -77,7 +100,7 @@ export function FlowCanvas({
         <path className={styles.motionTrack} d={deliveryRoute} aria-hidden="true" />
         <path className={styles.deadLetterRoute} d={deadLetterRoute} aria-hidden="true" />
         {nodes.map((node) => <FlowNode key={node.id} node={node} />)}
-        {flowEvents.map((event, index) => {
+        {flowEvents.map((event) => {
           const isDelivering = event.status === 'delivering';
 
           return (
@@ -90,7 +113,20 @@ export function FlowCanvas({
               aria-hidden="true"
             >
               <title>{event.id}: {formatEventStatus(event.status, language)}</title>
-              <circle className={styles.token} cx={isDelivering ? 600 - index * 16 : 850} cy={isDelivering ? 220 : 160} r="7" />
+              <circle
+                className={styles.token}
+                cx={isDelivering ? 0 : 850}
+                cy={isDelivering ? 0 : 160}
+                r="7"
+              >
+                {isDelivering && (
+                  <animateMotion
+                    dur="1.2s"
+                    path={deliverySegment}
+                    repeatCount="indefinite"
+                  />
+                )}
+              </circle>
             </g>
           );
         })}

@@ -8,6 +8,7 @@ interface SimulationControlsProps {
   workerCapacityPerSecond: number;
   onToggleRunning: () => void;
   onToggleReceiver: () => void;
+  onReset: () => void;
   onIncomingRateChange: (value: number) => void;
   onWorkerCapacityChange: (value: number) => void;
 }
@@ -19,6 +20,7 @@ export function SimulationControls({
   workerCapacityPerSecond,
   onToggleRunning,
   onToggleReceiver,
+  onReset,
   onIncomingRateChange,
   onWorkerCapacityChange,
 }: SimulationControlsProps) {
@@ -47,6 +49,13 @@ export function SimulationControls({
           onClick={onToggleRunning}
         >
           {isRunning ? 'Pause simulation' : 'Start simulation'}
+        </button>
+        <button
+          className={`${styles.button} ${styles.secondary}`}
+          type="button"
+          onClick={onReset}
+        >
+          Reset simulation
         </button>
         <button
           className={`${styles.button} ${styles.secondary}`}

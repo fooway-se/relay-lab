@@ -30,6 +30,7 @@ export interface SimulationState {
 }
 
 export type SimulationAction =
+  | { readonly type: 'RESET' }
   | { readonly type: 'START' }
   | { readonly type: 'PAUSE' }
   | { readonly type: 'SET_RECEIVER_STATUS'; readonly status: ReceiverStatus }

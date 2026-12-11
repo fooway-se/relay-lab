@@ -1,3 +1,4 @@
+import { createInitialSimulationState } from './initialState';
 import type { SimulatedEvent, SimulationAction, SimulationState } from './types';
 
 const MAX_RETRIES = 3;
@@ -70,6 +71,8 @@ export function stepSimulation(
   action: SimulationAction,
 ): SimulationState {
   switch (action.type) {
+    case 'RESET':
+      return createInitialSimulationState();
     case 'START':
       return state.isRunning ? state : { ...state, isRunning: true };
     case 'PAUSE':

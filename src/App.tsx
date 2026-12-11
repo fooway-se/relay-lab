@@ -64,6 +64,7 @@ export default function App() {
                 status: state.receiverStatus === 'online' ? 'offline' : 'online',
               })
             }
+            onReset={() => dispatch({ type: 'RESET' })}
             onIncomingRateChange={(value) => dispatch({ type: 'SET_INCOMING_RATE', value })}
             onWorkerCapacityChange={(value) =>
               dispatch({ type: 'SET_WORKER_CAPACITY', value })

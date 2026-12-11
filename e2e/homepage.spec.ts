@@ -17,6 +17,18 @@ test('shows a dark Fooway-style sandbox with the flow visible at desktop load', 
   await expect(page.getByRole('img', { name: 'Webhook event flow' })).toBeInViewport({ ratio: 0.25 });
 });
 
+test('keeps the language switch compact', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+
+  const bounds = await page.getByRole('group', { name: 'Language' }).evaluate((element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return { width, height };
+  });
+  expect(bounds.width).toBeLessThanOrEqual(144);
+  expect(bounds.height).toBeLessThanOrEqual(38);
+});
+
 test('fits the language switch and primary controls in a mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

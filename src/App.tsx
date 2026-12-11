@@ -58,7 +58,7 @@ export default function App() {
   }, [state.isRunning]);
 
   return (
-    <main className={styles.app} lang={language === 'sv' ? 'sv' : 'en'}>
+    <main className={styles.app} data-theme="dark" lang={language === 'sv' ? 'sv' : 'en'}>
       <div className={styles.shell}>
         <section className={styles.hero} aria-labelledby="page-title">
           <div className={styles.heroTop}>
@@ -90,81 +90,85 @@ export default function App() {
         </section>
 
         <div className={styles.dashboard}>
-          <SimulationControls
-            language={language}
-            isRunning={state.isRunning}
-            receiverStatus={state.receiverStatus}
-            outageRemainingSeconds={outageRemainingSeconds}
-            incomingRatePerSecond={state.incomingRatePerSecond}
-            workerCapacityPerSecond={state.workerCapacityPerSecond}
-            onToggleRunning={() =>
-              dispatch({ type: state.isRunning ? 'PAUSE' : 'START' })
-            }
-            onToggleReceiver={() =>
-              dispatch({
-                type: 'SET_RECEIVER_STATUS',
-                status: state.receiverStatus === 'online' ? 'offline' : 'online',
-              })
-            }
-            onStartOutageScenario={() => dispatch({ type: 'START_OUTAGE_SCENARIO' })}
-            onReset={() => dispatch({ type: 'RESET' })}
-            onIncomingRateChange={(value) => dispatch({ type: 'SET_INCOMING_RATE', value })}
-            onWorkerCapacityChange={(value) =>
-              dispatch({ type: 'SET_WORKER_CAPACITY', value })
-            }
-          />
-          <SimulationMetrics
-            received={state.totalReceived}
-            queued={queued}
-            delivered={delivered}
-            retrying={retrying}
-            delivering={delivering}
-            deadLetter={deadLetter}
-            deliveryDelay={formattedDeliveryDelay}
-            language={language}
-          />
-          <section className={styles.flowPanel} aria-labelledby="flow-heading">
-            <div className={styles.flowHeader}>
-              <h2 className={styles.flowTitle} id="flow-heading">
-                {copy.flow.heading}
-              </h2>
-              <p className={styles.clock}>
-                {formatSimulationTime(state.nowMs / 1_000, language)}
-              </p>
-            </div>
-            <FlowCanvas
-              queued={queued}
-              retrying={retrying}
-              delivered={delivered}
-              deadLetter={deadLetter}
-              receiverStatus={state.receiverStatus}
-              totalEvents={state.totalReceived}
-              workerCapacityPerSecond={state.workerCapacityPerSecond}
-              delivering={delivering}
-              flowEvents={flowEvents}
+          <aside className={styles.dashboardSidebar}>
+            <SimulationControls
+              language={language}
               isRunning={state.isRunning}
+              receiverStatus={state.receiverStatus}
+              outageRemainingSeconds={outageRemainingSeconds}
+              incomingRatePerSecond={state.incomingRatePerSecond}
+              workerCapacityPerSecond={state.workerCapacityPerSecond}
+              onToggleRunning={() =>
+                dispatch({ type: state.isRunning ? 'PAUSE' : 'START' })
+              }
+              onToggleReceiver={() =>
+                dispatch({
+                  type: 'SET_RECEIVER_STATUS',
+                  status: state.receiverStatus === 'online' ? 'offline' : 'online',
+                })
+              }
+              onStartOutageScenario={() => dispatch({ type: 'START_OUTAGE_SCENARIO' })}
+              onReset={() => dispatch({ type: 'RESET' })}
+              onIncomingRateChange={(value) => dispatch({ type: 'SET_INCOMING_RATE', value })}
+              onWorkerCapacityChange={(value) =>
+                dispatch({ type: 'SET_WORKER_CAPACITY', value })
+              }
+            />
+          </aside>
+          <div className={styles.dashboardStage}>
+            <section className={styles.flowPanel} aria-labelledby="flow-heading">
+              <div className={styles.flowHeader}>
+                <h2 className={styles.flowTitle} id="flow-heading">
+                  {copy.flow.heading}
+                </h2>
+                <p className={styles.clock}>
+                  {formatSimulationTime(state.nowMs / 1_000, language)}
+                </p>
+              </div>
+              <FlowCanvas
+                queued={queued}
+                retrying={retrying}
+                delivered={delivered}
+                deadLetter={deadLetter}
+                receiverStatus={state.receiverStatus}
+                totalEvents={state.totalReceived}
+                workerCapacityPerSecond={state.workerCapacityPerSecond}
+                delivering={delivering}
+                flowEvents={flowEvents}
+                isRunning={state.isRunning}
+                language={language}
+              />
+              <p className={styles.flowExplanation}>
+                <strong>{copy.flow.queueLead}</strong> {copy.flow.queueExplanation}{' '}
+                <strong>{copy.flow.retryLead}</strong> {copy.flow.retryExplanation}{' '}
+                <strong>{copy.flow.deadLetterLead}</strong> {copy.flow.deadLetterExplanation}
+              </p>
+            </section>
+            <SimulationMetrics
+              received={state.totalReceived}
+              queued={queued}
+              delivered={delivered}
+              retrying={retrying}
+              delivering={delivering}
+              deadLetter={deadLetter}
+              deliveryDelay={formattedDeliveryDelay}
               language={language}
             />
-            <p className={styles.flowExplanation}>
-              <strong>{copy.flow.queueLead}</strong> {copy.flow.queueExplanation}{' '}
-              <strong>{copy.flow.retryLead}</strong> {copy.flow.retryExplanation}{' '}
-              <strong>{copy.flow.deadLetterLead}</strong> {copy.flow.deadLetterExplanation}
-            </p>
-          </section>
-          <EventExplorer
-            language={language}
-            events={state.events}
-            selectedEventId={selectedEventIdForDetails}
-            totalEventsReceived={state.totalReceived}
-            archivedEventCount={archivedEventCount}
-            onSelectEvent={setSelectedEventId}
-            onReplayEvent={(eventId) =>
-              dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })
-            }
-            onReplayEvents={(eventIds) =>
-              dispatch({ type: 'REPLAY_DEAD_LETTER_BATCH', eventIds })
-            }
-          />
+            <EventExplorer
+              language={language}
+              events={state.events}
+              selectedEventId={selectedEventIdForDetails}
+              totalEventsReceived={state.totalReceived}
+              archivedEventCount={archivedEventCount}
+              onSelectEvent={setSelectedEventId}
+              onReplayEvent={(eventId) =>
+                dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })
+              }
+              onReplayEvents={(eventIds) =>
+                dispatch({ type: 'REPLAY_DEAD_LETTER_BATCH', eventIds })
+              }
+            />
+          </div>
         </div>
       </div>
     </main>

@@ -1,15 +1,18 @@
 .app {
   min-height: 100vh;
   padding: var(--space-4) var(--space-6) var(--space-12);
-  background:
-    radial-gradient(ellipse at 15% 0%, var(--color-glow), transparent 42rem),
-    var(--color-page);
+  background-color: var(--color-page);
+  background-image:
+    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px),
+    radial-gradient(ellipse at 48% 0%, var(--color-glow), transparent 48rem);
+  background-size: 3.5rem 3.5rem, 3.5rem 3.5rem, auto;
 }
 
 .shell {
   display: grid;
   width: min(100%, var(--layout-width));
-  gap: var(--space-8);
+  gap: var(--space-6);
   margin-inline: auto;
 }
 
@@ -36,8 +39,8 @@
 
 .languageButton[aria-pressed='true'] {
   border-color: var(--color-accent-strong);
-  color: var(--color-surface);
-  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 .languageButton:focus-visible {
@@ -55,16 +58,15 @@
 
 .hero {
   display: grid;
-  max-width: var(--width-copy);
-  gap: var(--space-3);
-  padding-block: var(--space-4);
+  gap: var(--space-2);
 }
 
 .eyebrow {
   margin: 0;
   color: var(--color-accent);
+  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  font-weight: 750;
+  font-weight: 650;
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
@@ -75,7 +77,7 @@
   font-size: var(--font-size-display);
   font-weight: 760;
   letter-spacing: var(--tracking-display);
-  line-height: 0.96;
+  line-height: 0.98;
 }
 
 .tagline {
@@ -91,7 +93,7 @@
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-base);
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .flowExplanation strong {
@@ -109,17 +111,30 @@
 
 .dashboard {
   display: grid;
+  grid-template-columns: minmax(17rem, 0.72fr) minmax(0, 1.8fr);
+  align-items: start;
   gap: var(--space-4);
+}
+
+.dashboardSidebar,
+.dashboardStage {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.dashboardStage {
+  align-content: start;
 }
 
 .flowPanel {
   display: grid;
   gap: var(--space-4);
+  min-width: 0;
   padding: var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .flowHeader {
@@ -139,7 +154,24 @@
 
 .clock {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 64rem) {
+  .dashboard {
+    grid-template-columns: minmax(14rem, 0.75fr) minmax(0, 1.4fr);
+  }
+}
+
+@media (max-width: 52rem) {
+  .app {
+    padding-inline: var(--space-4);
+  }
+
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

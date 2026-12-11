@@ -1,23 +1,26 @@
 :root {
-  color-scheme: light;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-page: #f5f7fb;
-  --color-surface: #ffffff;
-  --color-ink: #172033;
-  --color-muted: #64748b;
-  --color-border: #dce3ed;
-  --color-accent: #3563e9;
-  --color-accent-strong: #264ec5;
-  --color-success: #138a68;
-  --color-warning: #c07816;
-  --color-danger: #c24858;
-  --color-focus: #1747d1;
-  --color-glow: rgb(53 99 233 / 9%);
+  --color-page: #080b10;
+  --color-surface: #101722;
+  --color-surface-hover: #172233;
+  --color-ink: #e7edf7;
+  --color-muted: #93a2b8;
+  --color-border: #2a3545;
+  --color-grid: rgb(144 170 211 / 8%);
+  --color-accent: #8eafff;
+  --color-accent-strong: #a9c2ff;
+  --color-on-accent: #0a111c;
+  --color-success: #49d0a6;
+  --color-warning: #e7b66b;
+  --color-danger: #fa8792;
+  --color-focus: #afc8ff;
+  --color-glow: rgb(84 128 224 / 12%);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -27,23 +30,23 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
   --font-size-lg: 1.125rem;
-  --font-size-xl: 1.5rem;
-  --font-size-display: clamp(3rem, 8vw, 5.75rem);
+  --font-size-xl: 1.375rem;
+  --font-size-display: clamp(2.5rem, 5vw, 4.25rem);
 
   --tracking-tight: -0.035em;
   --tracking-wide: 0.12em;
-  --tracking-display: -0.07em;
+  --tracking-display: -0.055em;
 
-  --size-brand-mark: 2.5rem;
   --size-status-dot: 0.5rem;
   --size-flow-min: 10rem;
-  --size-metric-min: 9rem;
-  --size-explorer-min: 20rem;
+  --size-metric-min: 8rem;
+  --size-explorer-min: 17rem;
   --size-history-max-height: 20rem;
   --size-control-height: 2.75rem;
   --size-range-min: 14rem;
@@ -55,9 +58,9 @@
   --duration-event-flight: 1s;
   --flow-track-dash: 0.25rem 0.25rem;
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
-  --shadow-card: 0 1rem 2.5rem rgb(28 43 75 / 8%);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.4rem;
+  --radius-lg: 0.55rem;
+  --shadow-card: 0 1rem 2.5rem rgb(0 0 0 / 18%);
   --layout-width: 90rem;
 }

@@ -127,7 +127,8 @@
 }
 
 .eventId {
-  color: var(--color-muted);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
 }
 
@@ -231,8 +232,8 @@
   padding-inline: var(--space-4);
   border: var(--border-width) solid var(--color-accent-strong);
   border-radius: var(--radius-sm);
-  color: var(--color-surface);
-  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 700;
@@ -240,7 +241,7 @@
 }
 
 .replayButton:hover {
-  background: var(--color-accent);
+  background: var(--color-accent-strong);
 }
 
 .replayButton:disabled {

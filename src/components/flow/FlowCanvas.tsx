@@ -46,7 +46,8 @@ export function FlowCanvas({
   ];
 
   return (
-    <svg
+    <>
+      <svg
       className={styles.canvas}
       viewBox="0 0 920 150"
       role="img"
@@ -117,6 +118,18 @@ export function FlowCanvas({
           </g>
         );
       })}
-    </svg>
+      </svg>
+      <ol className={styles.mobileFlow} aria-label={copy.accessibilityTitle}>
+        {nodes.map((node, index) => (
+          <li className={styles.mobileNode} data-status={node.status} key={node.label}>
+            <span className={styles.mobileNodeIndex}>{String(index + 1).padStart(2, '0')}</span>
+            <span className={styles.mobileNodeCopy}>
+              <strong className={styles.mobileNodeLabel}>{node.label}</strong>
+              <span className={styles.mobileNodeDetail}>{node.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }

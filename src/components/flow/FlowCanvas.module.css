@@ -3,7 +3,7 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
 }
 
 .edge {
@@ -37,6 +37,7 @@
 
 .nodeIndex {
   fill: var(--color-accent);
+  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   font-weight: 750;
   letter-spacing: var(--tracking-wide);
@@ -88,5 +89,78 @@
   .eventToken[data-status='delivering'] {
     animation: none;
     transform: translateX(75%);
+  }
+}
+
+
+.mobileFlow {
+  display: none;
+}
+
+@media (max-width: 52rem) {
+  .canvas {
+    display: none;
+  }
+
+  .mobileFlow {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mobileNode {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+  }
+
+  .mobileNode:not(:last-child)::after {
+    position: absolute;
+    bottom: calc(-1 * var(--space-4));
+    left: calc(var(--space-4) + 0.25rem);
+    color: var(--color-accent);
+    content: '↓';
+    font-family: var(--font-mono);
+    line-height: 1;
+  }
+
+  .mobileNode[data-status='online'] {
+    border-color: var(--color-success);
+  }
+
+  .mobileNode[data-status='offline'] {
+    border-color: var(--color-danger);
+  }
+
+  .mobileNodeIndex {
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+  }
+
+  .mobileNodeCopy {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .mobileNodeLabel {
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+  }
+
+  .mobileNodeDetail {
+    color: var(--color-muted);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
   }
 }

@@ -55,6 +55,7 @@ Visitors should be able to:
 - **Incoming rate:** adjust how many events the producer creates per second within a safe range.
 - **Worker capacity:** adjust how many events the workers can process per second.
 - **Reset:** clear the simulation state and restore the starting values.
+- **Prepared outage scenario:** start the simulation, take the receiver offline for five simulated seconds, then restore it automatically. Pausing the simulation also pauses the recovery timer.
 
 Controls must always show their current values and affect the simulation immediately.
 
@@ -82,7 +83,7 @@ The estimate uses the current queue size divided by spare worker capacity (worke
 
 The simulation retains up to 100 completed event records and the 50 most recent attempts per event. Older completed outcomes remain in aggregate metrics, and the event list indicates how many records were summarized. Active queued, retrying, and in-flight events remain individually modeled.
 
-When a visitor selects an event, show its ID, type, status, payload, and a timeline of attempts and status changes. An event in the DLQ can be manually replayed. The replay must appear in the timeline and count as a new attempt.
+When a visitor selects an event, show its ID, type, status, payload, and a timeline of attempts and status changes. An event in the DLQ can be replayed individually or selected with other recent DLQ events for batch replay. Each replay must appear in the timeline and count as a new attempt.
 
 ## 6. Rules and states
 
@@ -110,6 +111,10 @@ The interface should briefly explain terms where they appear. For example: a que
 
 A visible notice near the introduction identifies the demo as a browser simulation and states that it sends no real webhook requests. The demo must not imply that real services, message queues, or network requests are being used.
 
+### Interface language
+
+The UI is available in English and Swedish, with English as the default. Visitors can switch languages without resetting the simulation.
+
 ## 8. MVP scope
 
 The first version does not include:
@@ -130,11 +135,14 @@ The first version is ready for a public demo when:
 - after the receiver comes back online, queued events are delivered at the configured capacity;
 - an event that reaches the retry limit moves to the DLQ and can be manually replayed;
 - event inspection shows an understandable delivery history;
+- selected recent DLQ events can be replayed in one action as well as individually;
+- the prepared outage scenario restores the receiver after five simulated seconds and respects pause;
+- visitors can switch between English and Swedish without losing simulation state;
 - metrics and visual statuses match the simulation state;
 - it is clear that no real webhook requests are being sent.
 
-## 10. Open product decisions
+## 10. Resolved product decisions
 
-- Should the interface launch in English, Swedish, or both languages?
-- In addition to manual controls, should a dedicated button start a prepared scenario such as **Simulate receiver outage**?
-- Should DLQ events be replayable individually, or in batches as well?
+- The interface supports both English and Swedish, with English selected by default.
+- The prepared outage scenario starts the simulation and restores the receiver after five simulated seconds.
+- DLQ events support both individual replay and batch replay of selected recent events.

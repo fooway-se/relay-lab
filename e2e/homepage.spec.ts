@@ -182,3 +182,14 @@ test('estimates delivery delay from queue, rates, capacity, and receiver status'
   await page.getByRole('slider', { name: 'Worker capacity' }).press('Home');
   await expect(estimate).toHaveText('No capacity');
 });
+
+test('explains the simulation boundary and delivery terms', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.getByRole('note')).toContainText(
+    'Simulation only. Events run in this browser; no real webhook requests are sent.',
+  );
+  await expect(page.getByRole('region', { name: 'Live traffic flow' })).toContainText(
+    'A queue holds events while they wait for workers. Retries make another delivery attempt after a failure. The dead-letter queue (DLQ) holds events after they exhaust retries.',
+  );
+});

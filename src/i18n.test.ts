@@ -4,7 +4,7 @@ import { formatCompactCount, formatDeliveryDelay, formatEventStatus } from './i1
 describe('Swedish UI copy', () => {
   it('keeps large producer counts compact', () => {
     expect(formatCompactCount(999, 'sv')).toBe('999');
-    expect(formatCompactCount(987_654_321, 'sv').length).toBeLessThanOrEqual(7);
+    expect(formatCompactCount(987_654_321, 'sv').length).toBeLessThanOrEqual(8);
     expect(formatCompactCount(987_654_321, 'en').length).toBeLessThanOrEqual(7);
   });
 

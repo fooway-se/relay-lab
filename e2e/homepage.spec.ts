@@ -257,8 +257,7 @@ test('keeps large producer counts within the SVG label', async ({ page }) => {
   await expect(page.getByLabel('Events received')).toHaveText('1003');
 
   const detail = page.locator('[data-node-id="producer"] [data-node-detail]');
-  await expect(detail).toContainText('webhooks');
-  const fitsInsideLabel = await detail.evaluate((element) => {
+  const fitsInsideLabel = () => detail.evaluate((element) => {
     const text = element as SVGTextElement;
     const label = text.closest('g')?.querySelector('[data-node-label-box]') as SVGGraphicsElement | null;
     if (!label) return false;
@@ -266,7 +265,12 @@ test('keeps large producer counts within the SVG label', async ({ page }) => {
     const labelBounds = label.getBBox();
     return textBounds.x + textBounds.width <= labelBounds.x + labelBounds.width;
   });
-  expect(fitsInsideLabel).toBe(true);
+  await expect(detail).toContainText('events received');
+  expect(await fitsInsideLabel()).toBe(true);
+
+  await page.getByRole('button', { name: 'Svenska' }).click();
+  await expect(detail).toContainText('webhooks');
+  expect(await fitsInsideLabel()).toBe(true);
 });
 
 test('animates event packets along the delivery path and freezes when paused', async ({ page }) => {

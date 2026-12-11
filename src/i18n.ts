@@ -116,7 +116,7 @@ export const translations = {
   sv: {
     languageLabel: 'Språk',
     eyebrow: 'Integrationsflöden, synliggjorda',
-    tagline: 'En visuell sandlåda för webhookars driftsäkerhet',
+    tagline: 'En visuell sandlåda för webhooks',
     description: 'Justera trafik och kapacitet, simulera ett avbrott och se kön återhämta sig.',
     controls: {
       heading: 'Simuleringskontroller',
@@ -146,8 +146,8 @@ export const translations = {
       queuedAccessible: 'Händelser i kö',
       delivered: 'Levererade',
       deliveredAccessible: 'Levererade händelser',
-      retrying: 'Väntar på nytt försök',
-      retryingAccessible: 'Händelser som väntar på nytt försök',
+      retrying: 'Väntar på Retry',
+      retryingAccessible: 'Händelser som väntar på Retry',
       delivering: 'Pågår',
       deliveringAccessible: 'Händelser som skickas',
       deadLetter: 'Dead letter',
@@ -167,9 +167,9 @@ export const translations = {
       receiverOnlineShort: 'online',
       receiverOfflineShort: 'offline',
       capacity: 'kapacitet',
-      retrying: 'väntar på nytt försök',
-      retryingShort: 'försök',
-      eventsReceived: 'händelser mottagna',
+      retrying: 'väntar på Retry',
+      retryingShort: 'Retry',
+      eventsReceived: 'webhooks',
       queued: 'i kö',
       descriptionStart: 'händelser går från producenten genom kön och arbetarna till en',
       receiverLabel: 'mottagare',
@@ -178,18 +178,18 @@ export const translations = {
       deadLettered: 'i dead letter-kön.',
       deadLetterQueue: 'Dead letter-kö',
       deadLetterCountLabel: 'i dead letter-kön',
-      retryPathLabel: 'Återförsök',
-      replayPathLabel: 'Spela upp',
-      lifecycleDescription: 'Återförsök går tillbaka till arbetarna. Händelser som får slut på försök flyttas till DLQ; uppspelning skickar tillbaka dem till kön.',
+      retryPathLabel: 'Retry',
+      replayPathLabel: 'Replay',
+      lifecycleDescription: 'Retry går tillbaka till arbetarna. Händelser som får slut på Retry-försök flyttas till DLQ; Replay skickar tillbaka dem till kön.',
       markers: 'Markörer visar upp till tre pågående leveranser och den senaste leveransen. De pausas med simuleringen.',
       queueLead: 'Kön',
       queueExplanation: 'håller händelser medan de väntar på arbetare.',
-      retryLead: 'Återförsök',
-      retryExplanation: 'innebär ett nytt leveransförsök efter ett misslyckande.',
+      retryLead: 'Retry',
+      retryExplanation: 'gör ett nytt leveransförsök efter ett misslyckande.',
       deadLetterLead: 'Dead letter-kön (DLQ)',
-      deadLetterExplanation: 'samlar händelser när alla återförsök är slut.',
-      accessibilityTitle: 'Webhookflöde',
-      accessibilityDescription: 'Webhookflöde från producent till mottagare.',
+      deadLetterExplanation: 'samlar händelser när alla Retry-försök är slut.',
+      accessibilityTitle: 'Flöde för webhooks',
+      accessibilityDescription: 'Flöde för webhooks från producent till mottagare.',
     },
     events: {
       recent: 'Senaste händelser',
@@ -210,17 +210,17 @@ export const translations = {
       noAttempts: 'Inga leveransförsök ännu.',
       noEvents: 'Inga händelser ännu.',
       selectEvent: 'Välj en händelse för att granska innehåll och historik.',
-      replay: 'Spela upp händelsen igen',
-      selectForReplay: (eventId: string) => `Välj ${eventId} för återuppspelning`,
+      replay: 'Replay',
+      selectForReplay: (eventId: string) => `Välj ${eventId} för Replay`,
       replaySelection: 'Välj',
-      replaySelected: (count: number) => `Spela upp valda (${count})`,
+      replaySelected: (count: number) => `Replay valda (${count})`,
       latestAttempts: (shown: number, total: number) => `Visar de ${shown} senaste av ${total} försök.`,
       at: 'kl.',
     },
     eventStatus: {
       queued: 'I kö',
       delivering: 'Skickas',
-      retry_wait: 'Väntar på nytt försök',
+      retry_wait: 'Väntar på Retry',
       delivered: 'Levererad',
       dead_letter: 'Dead letter',
     },
@@ -280,6 +280,15 @@ export function formatSimulationTime(seconds: number, language: Language): strin
   const formattedSeconds = language === 'sv' ? String(seconds).replace('.', ',') : String(seconds);
   const space = language === 'sv' ? ' ' : '';
   return `${copy.simulationTime}: ${formattedSeconds}${space}${copy.seconds}`;
+}
+
+export function formatCompactCount(count: number, language: Language): string {
+  const locale = language === 'sv' ? 'sv-SE' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    compactDisplay: 'short',
+    maximumFractionDigits: 1,
+  }).format(count);
 }
 
 export function formatEventTotal(count: number, language: Language): string {

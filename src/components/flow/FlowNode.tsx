@@ -15,7 +15,7 @@ export interface FlowNodeData {
 
 export function FlowNode({ node }: { node: FlowNodeData }) {
   return (
-    <g className={styles.node} data-status={node.status}>
+    <g className={styles.node} data-node-id={node.id} data-status={node.status}>
       <ellipse className={styles.platformGlow} cx={node.x} cy={node.y + 22} rx="56" ry="15" />
       <ellipse className={styles.platform} cx={node.x} cy={node.y + 22} rx="49" ry="10" />
       <circle className={styles.nodeHalo} cx={node.x} cy={node.y} r="34" />
@@ -23,12 +23,12 @@ export function FlowNode({ node }: { node: FlowNodeData }) {
       <text className={styles.nodeIndex} x={node.x} y={node.y + 5} textAnchor="middle">
         {node.index}
       </text>
-      <rect className={styles.nodeLabelBox} x={node.labelX} y={node.labelY} width="172" height="54" rx="10" />
+      <rect className={styles.nodeLabelBox} x={node.labelX} y={node.labelY} width="172" height="54" rx="10" data-node-label-box />
       <text className={styles.nodeLabel} x={node.labelX + 14} y={node.labelY + 21}>
         {node.label}
       </text>
       <circle className={styles.nodeStatusDot} cx={node.labelX + 15} cy={node.labelY + 39} r="4" />
-      <text className={styles.nodeDetail} x={node.labelX + 27} y={node.labelY + 43}>
+      <text className={styles.nodeDetail} data-node-detail x={node.labelX + 27} y={node.labelY + 43}>
         {node.detail}
       </text>
     </g>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatEventStatus, translations, type Language } from '../../i18n';
+import { formatCompactCount, formatEventStatus, translations, type Language } from '../../i18n';
 import type { ReceiverStatus, SimulatedEvent } from '../../simulation/types';
 import { FlowNode, type FlowNodeData } from './FlowNode';
 import { FlowNodeList } from './FlowNodeList';
@@ -147,7 +147,7 @@ export function FlowCanvas({
     ? `${totalEvents} events flow from the producer through a queue and workers to a ${receiverLabel} receiver. ${delivering} deliveries are in progress; ${retrying} ${copy.retryingShort}. ${delivered} delivered and ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.lifecycleDescription} ${copy.markers}`
     : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${retrying} ${copy.retryingShort}. ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLetterCountLabel}. ${copy.lifecycleDescription} ${copy.markers}`;
   const nodes: FlowNodeData[] = [
-    { id: 'producer', index: '01', label: copy.producer, detail: `${totalEvents} ${copy.eventsReceived}`, status: 'normal', x: 110, y: 340, labelX: 24, labelY: 242 },
+    { id: 'producer', index: '01', label: copy.producer, detail: `${formatCompactCount(totalEvents, language)} ${copy.eventsReceived}`, status: 'normal', x: 110, y: 340, labelX: 24, labelY: 242 },
     { id: 'queue', index: '02', label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal', x: 350, y: 280, labelX: 264, labelY: 182 },
     {
       id: 'workers', index: '03', label: copy.workers,

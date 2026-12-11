@@ -174,6 +174,9 @@ export default function App() {
             onReplayEvent={(eventId) =>
               dispatch({ type: 'REPLAY_DEAD_LETTER', eventId })
             }
+            onReplayEvents={(eventIds) =>
+              dispatch({ type: 'REPLAY_DEAD_LETTER_BATCH', eventIds })
+            }
           />
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   formatAttemptOutcome,
   formatAttemptTime,
@@ -18,6 +19,7 @@ interface EventExplorerProps {
   readonly archivedEventCount: number;
   readonly onSelectEvent: (eventId: string) => void;
   readonly onReplayEvent: (eventId: string) => void;
+  readonly onReplayEvents: (eventIds: readonly string[]) => void;
 }
 
 
@@ -29,10 +31,45 @@ export function EventExplorer({
   archivedEventCount,
   onSelectEvent,
   onReplayEvent,
+  onReplayEvents,
 }: EventExplorerProps) {
   const copy = translations[language].events;
+  const [selectedReplayIds, setSelectedReplayIds] = useState<Set<string>>(() => new Set());
   const recentEvents = [...events].reverse().slice(0, 8);
+  const replayableEvents = recentEvents.filter(({ status }) => status === 'dead_letter');
+  const selectedReplayEventIds = replayableEvents
+    .filter(({ id }) => selectedReplayIds.has(id))
+    .map(({ id }) => id);
   const selectedEvent = events.find(({ id }) => id === selectedEventId);
+
+  useEffect(() => {
+    const replayableIds = new Set(replayableEvents.map(({ id }) => id));
+    setSelectedReplayIds((current) => {
+      const next = new Set([...current].filter((id) => replayableIds.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [events]);
+
+  function updateReplaySelection(eventId: string, isSelected: boolean) {
+    setSelectedReplayIds((current) => {
+      const next = new Set(current);
+      if (isSelected) {
+        next.add(eventId);
+      } else {
+        next.delete(eventId);
+      }
+      return next;
+    });
+  }
+
+  function replaySelectedEvents() {
+    if (selectedReplayEventIds.length === 0) {
+      return;
+    }
+
+    onReplayEvents(selectedReplayEventIds);
+    setSelectedReplayIds(new Set());
+  }
 
   return (
     <div className={styles.explorer}>
@@ -49,7 +86,7 @@ export function EventExplorer({
         {recentEvents.length > 0 ? (
           <ul className={styles.eventList}>
             {recentEvents.map((event) => (
-              <li key={event.id}>
+              <li className={styles.eventRow} key={event.id}>
                 <button
                   className={styles.eventButton}
                   type="button"
@@ -63,11 +100,33 @@ export function EventExplorer({
                     {formatEventStatus(event.status, language)}
                   </span>
                 </button>
+                {event.status === 'dead_letter' && (
+                  <label className={styles.replaySelection}>
+                    <input
+                      className={styles.replayCheckbox}
+                      type="checkbox"
+                      aria-label={copy.selectForReplay(event.id)}
+                      checked={selectedReplayIds.has(event.id)}
+                      onChange={(change) => updateReplaySelection(event.id, change.currentTarget.checked)}
+                    />
+                    <span>{copy.replaySelection}</span>
+                  </label>
+                )}
               </li>
             ))}
           </ul>
         ) : (
           <p className={styles.empty}>{copy.noEvents}</p>
+        )}
+        {replayableEvents.length > 0 && (
+          <button
+            className={styles.replayButton}
+            type="button"
+            disabled={selectedReplayEventIds.length === 0}
+            onClick={replaySelectedEvents}
+          >
+            {copy.replaySelected(selectedReplayEventIds.length)}
+          </button>
         )}
       </section>
 

@@ -51,5 +51,6 @@ export type SimulationAction =
   | { readonly type: 'SET_INCOMING_RATE'; readonly value: number }
   | { readonly type: 'SET_WORKER_CAPACITY'; readonly value: number }
   | { readonly type: 'REPLAY_DEAD_LETTER'; readonly eventId: string }
+  | { readonly type: 'REPLAY_DEAD_LETTER_BATCH'; readonly eventIds: readonly string[] }
   | { readonly type: 'ATTEMPT_DELIVERY'; readonly eventId: string }
   | { readonly type: 'TICK'; readonly dtMs: number };

@@ -61,6 +61,13 @@
   overflow-y: auto;
 }
 
+.eventRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .eventButton {
   display: grid;
   width: 100%;
@@ -74,6 +81,31 @@
   background: var(--color-surface);
   text-align: left;
   cursor: pointer;
+}
+
+.replaySelection {
+  display: inline-flex;
+  min-height: var(--size-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.replayCheckbox {
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.replayCheckbox:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 .eventButton[aria-pressed='true'] {
@@ -209,6 +241,11 @@
 
 .replayButton:hover {
   background: var(--color-accent);
+}
+
+.replayButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .replayButton:focus-visible {

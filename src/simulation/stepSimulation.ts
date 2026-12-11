@@ -137,6 +137,25 @@ function replaceEvent(
   };
 }
 
+function replayDeadLetterEvent(state: SimulationState, event: SimulatedEvent): SimulatedEvent {
+  if (event.status !== 'dead_letter') {
+    return event;
+  }
+
+  return {
+    ...event,
+    status: 'queued',
+    attempts: event.attempts + 1,
+    retryCount: 0,
+    nextAttemptAtMs: null,
+    deliveryCompletesAtMs: null,
+    history: [
+      ...event.history,
+      { attempt: event.attempts + 1, atMs: state.nowMs, outcome: 'pending' as const },
+    ].slice(-MAX_ATTEMPT_HISTORY),
+  };
+}
+
 export function stepSimulation(
   state: SimulationState,
   action: SimulationAction,
@@ -164,22 +183,22 @@ export function stepSimulation(
     case 'SET_WORKER_CAPACITY':
       return { ...state, workerCapacityPerSecond: clampRate(action.value) };
     case 'REPLAY_DEAD_LETTER':
-      return replaceEvent(state, action.eventId, (event) =>
-        event.status === 'dead_letter'
-          ? {
-              ...event,
-              status: 'queued',
-              attempts: event.attempts + 1,
-              retryCount: 0,
-              nextAttemptAtMs: null,
-              deliveryCompletesAtMs: null,
-              history: [
-                ...event.history,
-                { attempt: event.attempts + 1, atMs: state.nowMs, outcome: 'pending' as const },
-              ].slice(-MAX_ATTEMPT_HISTORY),
-            }
-          : event,
-      );
+      return replaceEvent(state, action.eventId, (event) => replayDeadLetterEvent(state, event));
+    case 'REPLAY_DEAD_LETTER_BATCH': {
+      const selectedIds = new Set(action.eventIds);
+      let changed = false;
+      const events = state.events.map((event) => {
+        if (!selectedIds.has(event.id)) {
+          return event;
+        }
+
+        const replayedEvent = replayDeadLetterEvent(state, event);
+        changed ||= replayedEvent !== event;
+        return replayedEvent;
+      });
+
+      return changed ? { ...state, events } : state;
+    }
     case 'ATTEMPT_DELIVERY':
       return archiveOldCompletedEvents(
         replaceEvent(state, action.eventId, (event) =>

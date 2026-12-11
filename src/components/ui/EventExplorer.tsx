@@ -1,7 +1,17 @@
-import type { DeliveryAttempt, EventStatus, SimulatedEvent } from '../../simulation/types';
+import {
+  formatAttemptOutcome,
+  formatAttemptTime,
+  formatEventStatus,
+  formatEventTotal,
+  formatLatestAttempts,
+  translations,
+  type Language,
+} from '../../i18n';
+import type { SimulatedEvent } from '../../simulation/types';
 import styles from './EventExplorer.module.css';
 
 interface EventExplorerProps {
+  readonly language: Language;
   readonly events: readonly SimulatedEvent[];
   readonly selectedEventId: string | null;
   readonly totalEventsReceived: number;
@@ -10,26 +20,9 @@ interface EventExplorerProps {
   readonly onReplayEvent: (eventId: string) => void;
 }
 
-function formatStatus(status: EventStatus): string {
-  return status.replace('_', ' ');
-}
-
-function formatOutcome(
-  outcome: DeliveryAttempt['outcome'],
-  eventStatus: EventStatus,
-): string {
-  if (outcome === 'failed') {
-    return 'Failed';
-  }
-
-  if (outcome === 'delivered') {
-    return 'Delivered';
-  }
-
-  return eventStatus === 'delivering' ? 'In progress' : 'Queued';
-}
 
 export function EventExplorer({
+  language,
   events,
   selectedEventId,
   totalEventsReceived,
@@ -37,6 +30,7 @@ export function EventExplorer({
   onSelectEvent,
   onReplayEvent,
 }: EventExplorerProps) {
+  const copy = translations[language].events;
   const recentEvents = [...events].reverse().slice(0, 8);
   const selectedEvent = events.find(({ id }) => id === selectedEventId);
 
@@ -45,11 +39,11 @@ export function EventExplorer({
       <section className={styles.panel} aria-labelledby="recent-events-heading">
         <header className={styles.panelHeader}>
           <h2 className={styles.heading} id="recent-events-heading">
-            Recent events
+            {copy.recent}
           </h2>
-          <span className={styles.count}>{totalEventsReceived} total</span>
+          <span className={styles.count}>{formatEventTotal(totalEventsReceived, language)}</span>
           {archivedEventCount > 0 && (
-            <span className={styles.count}>{archivedEventCount} older events summarized</span>
+            <span className={styles.count}>{copy.archived(archivedEventCount)}</span>
           )}
         </header>
         {recentEvents.length > 0 ? (
@@ -60,31 +54,31 @@ export function EventExplorer({
                   className={styles.eventButton}
                   type="button"
                   aria-pressed={event.id === selectedEventId}
-                  aria-label={`${event.id}, ${event.eventType}, ${formatStatus(event.status)}`}
+                  aria-label={`${event.id}, ${event.eventType}, ${formatEventStatus(event.status, language)}`}
                   onClick={() => onSelectEvent(event.id)}
                 >
                   <span className={styles.eventId}>{event.id}</span>
                   <span className={styles.eventType}>{event.eventType}</span>
                   <span className={styles.status} data-status={event.status}>
-                    {formatStatus(event.status)}
+                    {formatEventStatus(event.status, language)}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className={styles.empty}>No events yet.</p>
+          <p className={styles.empty}>{copy.noEvents}</p>
         )}
       </section>
 
       <section className={styles.panel} aria-labelledby="event-details-heading">
         <header className={styles.panelHeader}>
           <h2 className={styles.heading} id="event-details-heading">
-            Event details
+            {copy.details}
           </h2>
           {selectedEvent && (
             <span className={styles.status} data-status={selectedEvent.status}>
-              {formatStatus(selectedEvent.status)}
+              {formatEventStatus(selectedEvent.status, language)}
             </span>
           )}
         </header>
@@ -92,15 +86,15 @@ export function EventExplorer({
           <>
             <dl className={styles.metadata}>
               <div>
-                <dt>Event ID</dt>
+                <dt>{copy.eventId}</dt>
                 <dd>{selectedEvent.id}</dd>
               </div>
               <div>
-                <dt>Event type</dt>
+                <dt>{copy.eventType}</dt>
                 <dd>{selectedEvent.eventType}</dd>
               </div>
               <div>
-                <dt>Attempts</dt>
+                <dt>{copy.attempts}</dt>
                 <dd>{selectedEvent.attempts}</dd>
               </div>
             </dl>
@@ -110,46 +104,45 @@ export function EventExplorer({
                 type="button"
                 onClick={() => onReplayEvent(selectedEvent.id)}
               >
-                Replay event
+                {copy.replay}
               </button>
             )}
 
             <section className={styles.subsection} aria-labelledby="attempts-heading">
               <h3 className={styles.subheading} id="attempts-heading">
-                Delivery attempts
+                {copy.deliveryAttempts}
               </h3>
               {selectedEvent.attempts > selectedEvent.history.length && (
                 <p className={styles.historyNote}>
-                  Showing the most recent {selectedEvent.history.length} of {selectedEvent.attempts}{' '}
-                  attempts.
+                  {formatLatestAttempts(selectedEvent.history.length, selectedEvent.attempts, language)}
                 </p>
               )}
               {selectedEvent.history.length > 0 ? (
                 <ol className={styles.attemptList}>
                   {selectedEvent.history.map(({ attempt, atMs, outcome }, index) => (
                     <li className={styles.attempt} key={`${attempt}-${atMs}-${index}`}>
-                      <strong>Attempt {attempt}</strong>
-                      <span>{formatOutcome(outcome, selectedEvent.status)}</span>
-                      <time>at {atMs / 1_000}s</time>
+                      <strong>{copy.attempt} {attempt}</strong>
+                      <span>{formatAttemptOutcome(outcome, selectedEvent.status, language)}</span>
+                      <time>{formatAttemptTime(atMs / 1_000, language)}</time>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className={styles.empty}>No delivery attempts yet.</p>
+                <p className={styles.empty}>{copy.noAttempts}</p>
               )}
             </section>
 
             <section className={styles.subsection} aria-labelledby="payload-heading">
               <h3 className={styles.subheading} id="payload-heading">
-                Payload
+                {copy.payload}
               </h3>
-              <pre className={styles.payload} aria-label="Event payload">
+              <pre className={styles.payload} aria-label={copy.payloadAccessible}>
                 {JSON.stringify(selectedEvent.payload, null, 2)}
               </pre>
             </section>
           </>
         ) : (
-          <p className={styles.empty}>Select an event to inspect its payload and history.</p>
+          <p className={styles.empty}>{copy.selectEvent}</p>
         )}
       </section>
     </div>

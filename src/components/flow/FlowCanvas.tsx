@@ -1,3 +1,4 @@
+import { formatEventStatus, translations, type Language } from '../../i18n';
 import type { ReceiverStatus, SimulatedEvent } from '../../simulation/types';
 import styles from './FlowCanvas.module.css';
 
@@ -12,6 +13,7 @@ interface FlowCanvasProps {
   delivering: number;
   flowEvents: readonly SimulatedEvent[];
   isRunning: boolean;
+  language: Language;
 }
 
 export function FlowCanvas({
@@ -25,16 +27,22 @@ export function FlowCanvas({
   delivering,
   flowEvents,
   isRunning,
+  language,
 }: FlowCanvasProps) {
+  const copy = translations[language].flow;
+  const receiverLabel = receiverStatus === 'online' ? copy.receiverOnlineShort : copy.receiverOfflineShort;
+  const description = language === 'en'
+    ? `${totalEvents} events flow from the producer through a queue and workers to a ${receiverLabel} receiver. ${delivering} deliveries are in progress. ${delivered} delivered and ${deadLetter} dead-lettered. ${copy.markers}`
+    : `${totalEvents} händelser går från producenten genom kön och arbetarna till en ${receiverLabel} mottagare. ${delivering} ${copy.delivering} ${delivered} ${copy.delivered} ${deadLetter} ${copy.deadLettered} ${copy.markers}`;
   const nodes = [
-    { label: 'Producer', detail: `${totalEvents} events received`, status: 'normal' },
-    { label: 'Queue', detail: `${queued} queued`, status: 'normal' },
+    { label: copy.producer, detail: `${totalEvents} ${copy.eventsReceived}`, status: 'normal' },
+    { label: copy.queue, detail: `${queued} ${copy.queued}`, status: 'normal' },
     {
-      label: 'Workers',
-      detail: `${workerCapacityPerSecond}/s capacity · ${retrying} retrying`,
+      label: copy.workers,
+      detail: `${workerCapacityPerSecond}/s ${copy.capacity} · ${retrying} ${copy.retrying}`,
       status: 'normal',
     },
-    { label: 'Receiver', detail: receiverStatus, status: receiverStatus },
+    { label: copy.receiver, detail: receiverLabel, status: receiverStatus },
   ];
 
   return (
@@ -45,13 +53,8 @@ export function FlowCanvas({
       aria-labelledby="flow-title"
       aria-describedby="flow-description"
     >
-      <title id="flow-title">Webhook event flow</title>
-      <desc id="flow-description">
-        {totalEvents} events flow from the producer through a queue and workers to a{' '}
-        {receiverStatus} receiver. {delivering} deliveries are in progress. {delivered} delivered
-        and {deadLetter} dead-lettered. Markers show up to three in-flight events and the most recent delivery;
-        their motion pauses with the simulation.
-      </desc>
+      <title id="flow-title">{copy.accessibilityTitle}</title>
+      <desc id="flow-description">{description}</desc>
       <defs>
         <marker
           id="flow-arrow"
@@ -109,7 +112,7 @@ export function FlowCanvas({
             key={event.id}
             aria-hidden="true"
           >
-            <title>{event.id}: {event.status.replace('_', ' ')}</title>
+            <title>{event.id}: {formatEventStatus(event.status, language)}</title>
             <circle className={styles.token} cx={x} cy={y} r="7" />
           </g>
         );

@@ -1,3 +1,4 @@
+import { translations, type Language } from '../../i18n';
 import styles from './SimulationMetrics.module.css';
 
 interface SimulationMetricsProps {
@@ -8,6 +9,7 @@ interface SimulationMetricsProps {
   delivering: number;
   deadLetter: number;
   deliveryDelay: string;
+  language: Language;
 }
 
 export function SimulationMetrics({
@@ -18,29 +20,31 @@ export function SimulationMetrics({
   delivering,
   deadLetter,
   deliveryDelay,
+  language,
 }: SimulationMetricsProps) {
+  const copy = translations[language].metrics;
   const metrics: {
     label: string;
     accessibleName: string;
     value: number | string;
     description?: string;
   }[] = [
-    { label: 'Received', accessibleName: 'Events received', value: received },
-    { label: 'Queued', accessibleName: 'Queued events', value: queued },
-    { label: 'Delivered', accessibleName: 'Delivered events', value: delivered },
-    { label: 'Retrying', accessibleName: 'Retrying events', value: retrying },
-    { label: 'Delivering', accessibleName: 'Delivering events', value: delivering },
-    { label: 'Dead-letter', accessibleName: 'Dead-letter events', value: deadLetter },
+    { label: copy.received, accessibleName: copy.receivedAccessible, value: received },
+    { label: copy.queued, accessibleName: copy.queuedAccessible, value: queued },
+    { label: copy.delivered, accessibleName: copy.deliveredAccessible, value: delivered },
+    { label: copy.retrying, accessibleName: copy.retryingAccessible, value: retrying },
+    { label: copy.delivering, accessibleName: copy.deliveringAccessible, value: delivering },
+    { label: copy.deadLetter, accessibleName: copy.deadLetterAccessible, value: deadLetter },
     {
-      label: 'Est. delivery delay',
-      accessibleName: 'Estimated delivery delay',
+      label: copy.delay,
+      accessibleName: copy.delayAccessible,
       value: deliveryDelay,
-      description: 'Based on queue depth and spare worker capacity.',
+      description: copy.delayDescription,
     },
   ];
 
   return (
-    <section className={styles.metrics} aria-label="Simulation metrics">
+    <section className={styles.metrics} aria-label={copy.region}>
       <dl className={styles.grid}>
         {metrics.map((metric) => (
           <div className={styles.item} key={metric.label}>

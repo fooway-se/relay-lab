@@ -1,0 +1,281 @@
+import type { DeliveryAttempt, EventStatus, ReceiverStatus } from './simulation/types';
+
+export const translations = {
+  en: {
+    languageLabel: 'Language',
+    homeLabel: 'RelayLab home',
+    headerNote: 'Interactive webhook reliability sandbox',
+    eyebrow: 'Integration reliability, made visible',
+    tagline: 'A visual webhook reliability sandbox',
+    description: 'Adjust traffic and worker capacity, trigger an outage, and watch the queue recover.',
+    simulationOnlyLead: 'Simulation only.',
+    simulationOnlyBody: 'Events run in this browser; no real webhook requests are sent.',
+    controls: {
+      heading: 'Simulation controls',
+      receiverOnline: 'Receiver online',
+      receiverOffline: 'Receiver offline',
+      start: 'Start simulation',
+      pause: 'Pause simulation',
+      reset: 'Reset simulation',
+      takeOffline: 'Take receiver offline',
+      restore: 'Restore receiver',
+      incomingRate: 'Incoming rate',
+      workerCapacity: 'Worker capacity',
+      incomingRateValue: 'Incoming rate value',
+      workerCapacityValue: 'Worker capacity value',
+      eventsPerSecond: 'events/s',
+    },
+    metrics: {
+      region: 'Simulation metrics',
+      received: 'Received',
+      receivedAccessible: 'Events received',
+      queued: 'Queued',
+      queuedAccessible: 'Queued events',
+      delivered: 'Delivered',
+      deliveredAccessible: 'Delivered events',
+      retrying: 'Retrying',
+      retryingAccessible: 'Retrying events',
+      delivering: 'Delivering',
+      deliveringAccessible: 'Delivering events',
+      deadLetter: 'Dead-letter',
+      deadLetterAccessible: 'Dead-letter events',
+      delay: 'Est. delivery delay',
+      delayAccessible: 'Estimated delivery delay',
+      delayDescription: 'Based on queue depth and spare worker capacity.',
+    },
+    flow: {
+      heading: 'Live traffic flow',
+      simulationTime: 'Simulation time',
+      seconds: 's',
+      producer: 'Producer',
+      queue: 'Queue',
+      workers: 'Workers',
+      receiver: 'Receiver',
+      receiverOnlineShort: 'online',
+      receiverOfflineShort: 'offline',
+      capacity: 'capacity',
+      retrying: 'retrying',
+      eventsReceived: 'events received',
+      queued: 'queued',
+      descriptionStart: 'events flow from the producer through a queue and workers to a',
+      receiverLabel: 'receiver',
+      delivering: 'deliveries are in progress.',
+      delivered: 'delivered and',
+      deadLettered: 'dead-lettered.',
+      markers: 'Markers show up to three in-flight events and the most recent delivery; their motion pauses with the simulation.',
+      queueLead: 'A queue',
+      queueExplanation: 'holds events while they wait for workers.',
+      retryLead: 'Retries',
+      retryExplanation: 'make another delivery attempt after a failure.',
+      deadLetterLead: 'The dead-letter queue (DLQ)',
+      deadLetterExplanation: 'holds events after they exhaust retries.',
+      accessibilityTitle: 'Webhook event flow',
+      accessibilityDescription: 'Webhook event flow from producer to receiver.',
+    },
+    events: {
+      recent: 'Recent events',
+      total: 'total',
+      archived: (count: number) => `${count} older events summarized`,
+      details: 'Event details',
+      eventId: 'Event ID',
+      eventType: 'Event type',
+      attempts: 'Attempts',
+      attempt: 'Attempt',
+      deliveryAttempts: 'Delivery attempts',
+      failed: 'Failed',
+      delivered: 'Delivered',
+      inProgress: 'In progress',
+      queued: 'Queued',
+      payload: 'Payload',
+      payloadAccessible: 'Event payload',
+      noAttempts: 'No delivery attempts yet.',
+      noEvents: 'No events yet.',
+      selectEvent: 'Select an event to inspect its payload and history.',
+      replay: 'Replay event',
+      latestAttempts: (shown: number, total: number) => `Showing the most recent ${shown} of ${total} attempts.`,
+      at: 'at',
+    },
+    eventStatus: {
+      queued: 'queued',
+      delivering: 'delivering',
+      retry_wait: 'retry wait',
+      delivered: 'delivered',
+      dead_letter: 'dead letter',
+    },
+  },
+  sv: {
+    languageLabel: 'Språk',
+    homeLabel: 'RelayLab startsida',
+    headerNote: 'Interaktiv sandlåda för webhooks och driftsäkerhet',
+    eyebrow: 'Integrationsflöden, synliggjorda',
+    tagline: 'En visuell sandlåda för webhookars driftsäkerhet',
+    description: 'Justera trafik och kapacitet, simulera ett avbrott och se kön återhämta sig.',
+    simulationOnlyLead: 'Endast simulering.',
+    simulationOnlyBody: 'Händelser körs i webbläsaren; inga riktiga webhook-anrop skickas.',
+    controls: {
+      heading: 'Simuleringskontroller',
+      receiverOnline: 'Mottagare online',
+      receiverOffline: 'Mottagare offline',
+      start: 'Starta simulering',
+      pause: 'Pausa simulering',
+      reset: 'Återställ simulering',
+      takeOffline: 'Stäng av mottagaren',
+      restore: 'Återställ mottagaren',
+      incomingRate: 'Inkommande takt',
+      workerCapacity: 'Bearbetningskapacitet',
+      incomingRateValue: 'Värde för inkommande takt',
+      workerCapacityValue: 'Värde för bearbetningskapacitet',
+      eventsPerSecond: 'händelser/s',
+    },
+    metrics: {
+      region: 'Simuleringsmått',
+      received: 'Mottagna',
+      receivedAccessible: 'Händelser mottagna',
+      queued: 'I kö',
+      queuedAccessible: 'Händelser i kö',
+      delivered: 'Levererade',
+      deliveredAccessible: 'Levererade händelser',
+      retrying: 'Väntar på nytt försök',
+      retryingAccessible: 'Händelser som väntar på nytt försök',
+      delivering: 'Pågår',
+      deliveringAccessible: 'Händelser som skickas',
+      deadLetter: 'Dead letter',
+      deadLetterAccessible: 'Händelser i dead letter-kön',
+      delay: 'Uppskattad leveranstid',
+      delayAccessible: 'Uppskattad leveranstid',
+      delayDescription: 'Baserad på kölängd och ledig bearbetningskapacitet.',
+    },
+    flow: {
+      heading: 'Trafikflöde',
+      simulationTime: 'Simuleringstid',
+      seconds: 's',
+      producer: 'Producent',
+      queue: 'Kö',
+      workers: 'Arbetare',
+      receiver: 'Mottagare',
+      receiverOnlineShort: 'online',
+      receiverOfflineShort: 'offline',
+      capacity: 'kapacitet',
+      retrying: 'väntar på nytt försök',
+      eventsReceived: 'händelser mottagna',
+      queued: 'i kö',
+      descriptionStart: 'händelser går från producenten genom kön och arbetarna till en',
+      receiverLabel: 'mottagare',
+      delivering: 'leveranser pågår.',
+      delivered: 'levererade och',
+      deadLettered: 'i dead letter-kön.',
+      markers: 'Markörer visar upp till tre pågående leveranser och den senaste leveransen. De pausas med simuleringen.',
+      queueLead: 'Kön',
+      queueExplanation: 'håller händelser medan de väntar på arbetare.',
+      retryLead: 'Återförsök',
+      retryExplanation: 'innebär ett nytt leveransförsök efter ett misslyckande.',
+      deadLetterLead: 'Dead letter-kön (DLQ)',
+      deadLetterExplanation: 'samlar händelser när alla återförsök är slut.',
+      accessibilityTitle: 'Webhookflöde',
+      accessibilityDescription: 'Webhookflöde från producent till mottagare.',
+    },
+    events: {
+      recent: 'Senaste händelser',
+      total: 'totalt',
+      archived: (count: number) => `${count} äldre händelser sammanfattade`,
+      details: 'Händelsedetaljer',
+      eventId: 'Händelse-ID',
+      eventType: 'Händelsetyp',
+      attempts: 'Försök',
+      attempt: 'Försök',
+      deliveryAttempts: 'Leveransförsök',
+      failed: 'Misslyckades',
+      delivered: 'Levererad',
+      inProgress: 'Pågår',
+      queued: 'I kö',
+      payload: 'Innehåll',
+      payloadAccessible: 'Händelsens innehåll',
+      noAttempts: 'Inga leveransförsök ännu.',
+      noEvents: 'Inga händelser ännu.',
+      selectEvent: 'Välj en händelse för att granska innehåll och historik.',
+      replay: 'Spela upp händelsen igen',
+      latestAttempts: (shown: number, total: number) => `Visar de ${shown} senaste av ${total} försök.`,
+      at: 'kl.',
+    },
+    eventStatus: {
+      queued: 'I kö',
+      delivering: 'Skickas',
+      retry_wait: 'Väntar på nytt försök',
+      delivered: 'Levererad',
+      dead_letter: 'Dead letter',
+    },
+  },
+} as const;
+
+export type Language = keyof typeof translations;
+
+export function formatEventStatus(status: EventStatus, language: Language): string {
+  return translations[language].eventStatus[status];
+}
+
+export function formatAttemptOutcome(
+  outcome: DeliveryAttempt['outcome'],
+  eventStatus: EventStatus,
+  language: Language,
+): string {
+  const copy = translations[language].events;
+
+  if (outcome === 'failed') {
+    return copy.failed;
+  }
+
+  if (outcome === 'delivered') {
+    return copy.delivered;
+  }
+
+  return eventStatus === 'delivering' ? copy.inProgress : copy.queued;
+}
+
+export function formatDeliveryDelay(value: string, language: Language): string {
+  if (language === 'en') {
+    return value;
+  }
+
+  const swedishStates: Record<string, string> = {
+    'Receiver offline': 'Mottagaren offline',
+    'No capacity': 'Ingen kapacitet',
+    Growing: 'Kön växer',
+    '0s': '0 s',
+  };
+  const stateLabel = swedishStates[value];
+
+  if (stateLabel) {
+    return stateLabel;
+  }
+
+  return value.replace(/^~(\d+)\.(\d+)s$/, '~$1,$2 s');
+}
+
+export function formatEventsPerSecond(value: number, language: Language): string {
+  return `${value} ${translations[language].controls.eventsPerSecond}`;
+}
+
+export function formatSimulationTime(seconds: number, language: Language): string {
+  const copy = translations[language].flow;
+  const formattedSeconds = language === 'sv' ? String(seconds).replace('.', ',') : String(seconds);
+  const space = language === 'sv' ? ' ' : '';
+  return `${copy.simulationTime}: ${formattedSeconds}${space}${copy.seconds}`;
+}
+
+export function formatEventTotal(count: number, language: Language): string {
+  return `${count} ${translations[language].events.total}`;
+}
+
+export function formatAttemptTime(seconds: number, language: Language): string {
+  const space = language === 'sv' ? ' ' : '';
+  return `${translations[language].events.at} ${seconds}${space}${translations[language].flow.seconds}`;
+}
+
+export function formatLatestAttempts(shown: number, total: number, language: Language): string {
+  return translations[language].events.latestAttempts(shown, total);
+}
+
+export function formatReceiverStatus(status: ReceiverStatus, language: Language): string {
+  const copy = translations[language].controls;
+  return status === 'online' ? copy.receiverOnline : copy.receiverOffline;
+}

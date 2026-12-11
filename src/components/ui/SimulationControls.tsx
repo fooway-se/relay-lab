@@ -1,7 +1,9 @@
+import { formatEventsPerSecond, formatReceiverStatus, translations, type Language } from '../../i18n';
 import type { ReceiverStatus } from '../../simulation/types';
 import styles from './SimulationControls.module.css';
 
 interface SimulationControlsProps {
+  language: Language;
   isRunning: boolean;
   receiverStatus: ReceiverStatus;
   incomingRatePerSecond: number;
@@ -14,6 +16,7 @@ interface SimulationControlsProps {
 }
 
 export function SimulationControls({
+  language,
   isRunning,
   receiverStatus,
   incomingRatePerSecond,
@@ -24,13 +27,14 @@ export function SimulationControls({
   onIncomingRateChange,
   onWorkerCapacityChange,
 }: SimulationControlsProps) {
+  const copy = translations[language].controls;
   const isReceiverOffline = receiverStatus === 'offline';
 
   return (
     <section className={styles.controls} aria-labelledby="controls-title">
       <div className={styles.controlsHeader}>
         <h2 className={styles.heading} id="controls-title">
-          Simulation controls
+          {copy.heading}
         </h2>
         <p className={styles.receiverStatus} role="status" aria-live="polite">
           <span
@@ -38,7 +42,7 @@ export function SimulationControls({
             data-status={receiverStatus}
             aria-hidden="true"
           />
-          Receiver {receiverStatus}
+          {formatReceiverStatus(receiverStatus, language)}
         </p>
       </div>
       <div className={styles.actions}>
@@ -48,14 +52,14 @@ export function SimulationControls({
           aria-pressed={isRunning}
           onClick={onToggleRunning}
         >
-          {isRunning ? 'Pause simulation' : 'Start simulation'}
+          {isRunning ? copy.pause : copy.start}
         </button>
         <button
           className={`${styles.button} ${styles.secondary}`}
           type="button"
           onClick={onReset}
         >
-          Reset simulation
+          {copy.reset}
         </button>
         <button
           className={`${styles.button} ${styles.secondary}`}
@@ -63,17 +67,19 @@ export function SimulationControls({
           aria-pressed={isReceiverOffline}
           onClick={onToggleReceiver}
         >
-          {isReceiverOffline ? 'Restore receiver' : 'Take receiver offline'}
+          {isReceiverOffline ? copy.restore : copy.takeOffline}
         </button>
       </div>
       <div className={styles.rangeControls}>
         <label className={styles.range}>
           <span className={styles.rangeHeading}>
-            <span>Incoming rate</span>
-            <output aria-label="Incoming rate value">{incomingRatePerSecond} events/s</output>
+            <span>{copy.incomingRate}</span>
+            <output aria-label={copy.incomingRateValue}>
+              {formatEventsPerSecond(incomingRatePerSecond, language)}
+            </output>
           </span>
           <input
-            aria-label="Incoming rate"
+            aria-label={copy.incomingRate}
             className={styles.rangeInput}
             type="range"
             min="0"
@@ -89,11 +95,13 @@ export function SimulationControls({
         </label>
         <label className={styles.range}>
           <span className={styles.rangeHeading}>
-            <span>Worker capacity</span>
-            <output aria-label="Worker capacity value">{workerCapacityPerSecond} events/s</output>
+            <span>{copy.workerCapacity}</span>
+            <output aria-label={copy.workerCapacityValue}>
+              {formatEventsPerSecond(workerCapacityPerSecond, language)}
+            </output>
           </span>
           <input
-            aria-label="Worker capacity"
+            aria-label={copy.workerCapacity}
             className={styles.rangeInput}
             type="range"
             min="0"

@@ -3,6 +3,7 @@ import { FlowCanvas } from './components/flow/FlowCanvas';
 import { EventExplorer } from './components/ui/EventExplorer';
 import { SimulationControls } from './components/ui/SimulationControls';
 import { SimulationMetrics } from './components/ui/SimulationMetrics';
+import { formatDeliveryDelay, formatSimulationTime, translations, type Language } from './i18n';
 import { initialSimulationState } from './simulation/initialState';
 import { estimateDeliveryDelay } from './simulation/estimateDeliveryDelay';
 import { stepSimulation } from './simulation/stepSimulation';
@@ -10,6 +11,8 @@ import styles from './App.module.css';
 
 export default function App() {
   const [state, dispatch] = useReducer(stepSimulation, initialSimulationState);
+  const [language, setLanguage] = useState<Language>('en');
+  const copy = translations[language];
   const [selectedEventId, setSelectedEventId] = useState<string | null>(
     initialSimulationState.events[0]?.id ?? null,
   );
@@ -36,6 +39,7 @@ export default function App() {
     workerCapacityPerSecond: state.workerCapacityPerSecond,
     receiverStatus: state.receiverStatus,
   });
+  const formattedDeliveryDelay = formatDeliveryDelay(deliveryDelay, language);
 
   useEffect(() => {
     if (!state.isRunning) {
@@ -50,35 +54,53 @@ export default function App() {
   }, [state.isRunning]);
 
   return (
-    <main className={styles.app}>
+    <main className={styles.app} lang={language === 'sv' ? 'sv' : 'en'}>
       <div className={styles.shell}>
         <header className={styles.header}>
-          <a className={styles.brand} href="/" aria-label="RelayLab home">
+          <a className={styles.brand} href="/" aria-label={copy.homeLabel}>
             <span className={styles.mark} aria-hidden="true">
               R
             </span>
             <span className={styles.brandName}>RelayLab</span>
           </a>
-          <p className={styles.headerNote}>Interactive webhook reliability sandbox</p>
+          <div className={styles.headerActions}>
+            <p className={styles.headerNote}>{copy.headerNote}</p>
+            <div className={styles.languageSwitch} role="group" aria-label={copy.languageLabel}>
+              <button
+                className={styles.languageButton}
+                type="button"
+                aria-pressed={language === 'en'}
+                onClick={() => setLanguage('en')}
+              >
+                English
+              </button>
+              <button
+                className={styles.languageButton}
+                type="button"
+                aria-pressed={language === 'sv'}
+                onClick={() => setLanguage('sv')}
+              >
+                Svenska
+              </button>
+            </div>
+          </div>
         </header>
 
         <section className={styles.hero} aria-labelledby="page-title">
-          <p className={styles.eyebrow}>Integration reliability, made visible</p>
+          <p className={styles.eyebrow}>{copy.eyebrow}</p>
           <h1 className={styles.title} id="page-title">
             RelayLab
           </h1>
-          <p className={styles.tagline}>A visual webhook reliability sandbox</p>
-          <p className={styles.description}>
-            Adjust traffic and worker capacity, trigger an outage, and watch the queue recover.
-          </p>
+          <p className={styles.tagline}>{copy.tagline}</p>
+          <p className={styles.description}>{copy.description}</p>
           <p className={styles.simulationNotice} role="note">
-            <strong>Simulation only.</strong> Events run in this browser; no real webhook requests
-            are sent.
+            <strong>{copy.simulationOnlyLead}</strong> {copy.simulationOnlyBody}
           </p>
         </section>
 
         <div className={styles.dashboard}>
           <SimulationControls
+            language={language}
             isRunning={state.isRunning}
             receiverStatus={state.receiverStatus}
             incomingRatePerSecond={state.incomingRatePerSecond}
@@ -105,14 +127,17 @@ export default function App() {
             retrying={retrying}
             delivering={delivering}
             deadLetter={deadLetter}
-            deliveryDelay={deliveryDelay}
+            deliveryDelay={formattedDeliveryDelay}
+            language={language}
           />
           <section className={styles.flowPanel} aria-labelledby="flow-heading">
             <div className={styles.flowHeader}>
               <h2 className={styles.flowTitle} id="flow-heading">
-                Live traffic flow
+                {copy.flow.heading}
               </h2>
-              <p className={styles.clock}>Simulation time: {state.nowMs / 1_000}s</p>
+              <p className={styles.clock}>
+                {formatSimulationTime(state.nowMs / 1_000, language)}
+              </p>
             </div>
             <FlowCanvas
               queued={queued}
@@ -125,14 +150,16 @@ export default function App() {
               delivering={delivering}
               flowEvents={flowEvents}
               isRunning={state.isRunning}
+              language={language}
             />
             <p className={styles.flowExplanation}>
-              A <strong>queue</strong> holds events while they wait for workers. <strong>Retries</strong>{' '}
-              make another delivery attempt after a failure. The <strong>dead-letter queue (DLQ)</strong>{' '}
-              holds events after they exhaust retries.
+              <strong>{copy.flow.queueLead}</strong> {copy.flow.queueExplanation}{' '}
+              <strong>{copy.flow.retryLead}</strong> {copy.flow.retryExplanation}{' '}
+              <strong>{copy.flow.deadLetterLead}</strong> {copy.flow.deadLetterExplanation}
             </p>
           </section>
           <EventExplorer
+            language={language}
             events={state.events}
             selectedEventId={selectedEventIdForDetails}
             totalEventsReceived={state.totalReceived}

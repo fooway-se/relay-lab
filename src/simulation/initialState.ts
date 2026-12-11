@@ -5,6 +5,7 @@ export function createInitialSimulationState(): SimulationState {
     nowMs: 0,
     isRunning: false,
     receiverStatus: 'online',
+    outageRecoveryAtMs: null,
     incomingRatePerSecond: 2,
     workerCapacityPerSecond: 3,
     producerRemainder: 0,

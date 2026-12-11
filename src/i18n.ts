@@ -19,6 +19,9 @@ export const translations = {
       reset: 'Reset simulation',
       takeOffline: 'Take receiver offline',
       restore: 'Restore receiver',
+      runOutageScenario: 'Run outage scenario',
+      outageScenarioActive: (seconds: number) =>
+        `Outage scenario active; recovery in ${seconds}s.`,
       incomingRate: 'Incoming rate',
       workerCapacity: 'Worker capacity',
       incomingRateValue: 'Incoming rate value',
@@ -121,6 +124,9 @@ export const translations = {
       reset: 'Återställ simulering',
       takeOffline: 'Stäng av mottagaren',
       restore: 'Återställ mottagaren',
+      runOutageScenario: 'Kör avbrottsscenario',
+      outageScenarioActive: (seconds: number) =>
+        `Avbrottsscenariot pågår; återställning om ${seconds} s.`,
       incomingRate: 'Inkommande takt',
       workerCapacity: 'Bearbetningskapacitet',
       incomingRateValue: 'Värde för inkommande takt',

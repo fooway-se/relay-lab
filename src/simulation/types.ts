@@ -30,6 +30,7 @@ export interface SimulationState {
   readonly nowMs: number;
   readonly isRunning: boolean;
   readonly receiverStatus: ReceiverStatus;
+  readonly outageRecoveryAtMs: number | null;
   readonly incomingRatePerSecond: number;
   readonly workerCapacityPerSecond: number;
   readonly producerRemainder: number;
@@ -45,6 +46,7 @@ export type SimulationAction =
   | { readonly type: 'RESET' }
   | { readonly type: 'START' }
   | { readonly type: 'PAUSE' }
+  | { readonly type: 'START_OUTAGE_SCENARIO' }
   | { readonly type: 'SET_RECEIVER_STATUS'; readonly status: ReceiverStatus }
   | { readonly type: 'SET_INCOMING_RATE'; readonly value: number }
   | { readonly type: 'SET_WORKER_CAPACITY'; readonly value: number }

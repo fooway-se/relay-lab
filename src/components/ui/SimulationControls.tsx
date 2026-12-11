@@ -6,10 +6,12 @@ interface SimulationControlsProps {
   language: Language;
   isRunning: boolean;
   receiverStatus: ReceiverStatus;
+  outageRemainingSeconds: number | null;
   incomingRatePerSecond: number;
   workerCapacityPerSecond: number;
   onToggleRunning: () => void;
   onToggleReceiver: () => void;
+  onStartOutageScenario: () => void;
   onReset: () => void;
   onIncomingRateChange: (value: number) => void;
   onWorkerCapacityChange: (value: number) => void;
@@ -19,10 +21,12 @@ export function SimulationControls({
   language,
   isRunning,
   receiverStatus,
+  outageRemainingSeconds,
   incomingRatePerSecond,
   workerCapacityPerSecond,
   onToggleRunning,
   onToggleReceiver,
+  onStartOutageScenario,
   onReset,
   onIncomingRateChange,
   onWorkerCapacityChange,
@@ -69,7 +73,20 @@ export function SimulationControls({
         >
           {isReceiverOffline ? copy.restore : copy.takeOffline}
         </button>
+        <button
+          className={`${styles.button} ${styles.secondary}`}
+          type="button"
+          disabled={outageRemainingSeconds !== null}
+          onClick={onStartOutageScenario}
+        >
+          {copy.runOutageScenario}
+        </button>
       </div>
+      {outageRemainingSeconds !== null && (
+        <p className={styles.outageStatus} role="status" aria-live="polite">
+          {copy.outageScenarioActive(outageRemainingSeconds)}
+        </p>
+      )}
       <div className={styles.rangeControls}>
         <label className={styles.range}>
           <span className={styles.rangeHeading}>

@@ -40,6 +40,10 @@ export default function App() {
     receiverStatus: state.receiverStatus,
   });
   const formattedDeliveryDelay = formatDeliveryDelay(deliveryDelay, language);
+  const outageRemainingSeconds =
+    state.outageRecoveryAtMs === null
+      ? null
+      : Math.max(0, Math.ceil((state.outageRecoveryAtMs - state.nowMs) / 1_000));
 
   useEffect(() => {
     if (!state.isRunning) {
@@ -103,6 +107,7 @@ export default function App() {
             language={language}
             isRunning={state.isRunning}
             receiverStatus={state.receiverStatus}
+            outageRemainingSeconds={outageRemainingSeconds}
             incomingRatePerSecond={state.incomingRatePerSecond}
             workerCapacityPerSecond={state.workerCapacityPerSecond}
             onToggleRunning={() =>
@@ -114,6 +119,7 @@ export default function App() {
                 status: state.receiverStatus === 'online' ? 'offline' : 'online',
               })
             }
+            onStartOutageScenario={() => dispatch({ type: 'START_OUTAGE_SCENARIO' })}
             onReset={() => dispatch({ type: 'RESET' })}
             onIncomingRateChange={(value) => dispatch({ type: 'SET_INCOMING_RATE', value })}
             onWorkerCapacityChange={(value) =>

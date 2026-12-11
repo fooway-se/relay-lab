@@ -148,10 +148,17 @@ export function stepSimulation(
       return state.isRunning ? state : { ...state, isRunning: true };
     case 'PAUSE':
       return state.isRunning ? { ...state, isRunning: false } : state;
+    case 'START_OUTAGE_SCENARIO':
+      return {
+        ...state,
+        isRunning: true,
+        receiverStatus: 'offline',
+        outageRecoveryAtMs: state.nowMs + 5_000,
+      };
     case 'SET_RECEIVER_STATUS':
-      return state.receiverStatus === action.status
+      return state.receiverStatus === action.status && state.outageRecoveryAtMs === null
         ? state
-        : { ...state, receiverStatus: action.status };
+        : { ...state, receiverStatus: action.status, outageRecoveryAtMs: null };
     case 'SET_INCOMING_RATE':
       return { ...state, incomingRatePerSecond: clampRate(action.value) };
     case 'SET_WORKER_CAPACITY':
@@ -197,9 +204,13 @@ export function stepSimulation(
       const newEvents = Array.from({ length: generatedCount }, () =>
         createEvent(nextEventId++, nowMs),
       );
+      const outageRecoveryIsDue =
+        state.outageRecoveryAtMs !== null && state.outageRecoveryAtMs <= nowMs;
       const advancedState: SimulationState = {
         ...state,
         nowMs,
+        receiverStatus: outageRecoveryIsDue ? 'online' : state.receiverStatus,
+        outageRecoveryAtMs: outageRecoveryIsDue ? null : state.outageRecoveryAtMs,
         producerRemainder: producerCredit - generatedCount,
         workerRemainder: workerCredit - Math.floor(workerCredit),
         nextEventId,

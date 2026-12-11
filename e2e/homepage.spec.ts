@@ -6,3 +6,24 @@ test('shows the RelayLab sandbox entry point', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'RelayLab' })).toBeVisible();
   await expect(page.getByText('A visual webhook reliability sandbox')).toBeVisible();
 });
+
+test('recovers queued events after a receiver outage', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+
+  await expect(page.getByLabel('Retrying events')).toHaveText('0');
+  await page.getByRole('button', { name: 'Take receiver offline' }).click();
+  await expect(page.getByRole('status')).toHaveText('Receiver offline');
+
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.getByRole('button', { name: 'Pause simulation' })).toBeVisible();
+  await page.clock.fastForward(1_000);
+  await expect(page.getByLabel('Retrying events')).toHaveText('3');
+
+  await page.getByRole('button', { name: 'Restore receiver' }).click();
+  await page.clock.fastForward(1_000);
+  await expect(page.getByLabel('Delivered events')).toHaveText('3');
+
+  await page.getByRole('button', { name: 'Pause simulation' }).click();
+  await expect(page.getByRole('button', { name: 'Start simulation' })).toBeVisible();
+});

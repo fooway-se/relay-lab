@@ -28,6 +28,9 @@ function createState(
     producerRemainder: 0,
     workerRemainder: 0,
     nextEventId: 2,
+    totalReceived: 1,
+    archivedDelivered: 0,
+    archivedDeadLetter: 0,
     events: [
       {
         id: 'evt-1',
@@ -58,6 +61,9 @@ function createEmptyState(
     producerRemainder: 0,
     workerRemainder: 0,
     nextEventId: 1,
+    totalReceived: 0,
+    archivedDelivered: 0,
+    archivedDeadLetter: 0,
     events: [],
   };
 }
@@ -197,6 +203,7 @@ describe('stepSimulation', () => {
     });
 
     expect(next.events).toHaveLength(4);
+    expect(next.totalReceived).toBe(4);
     expect(next.events.filter(({ status }) => status === 'delivering')).toHaveLength(2);
     expect(next.events.filter(({ status }) => status === 'queued')).toHaveLength(2);
   });
@@ -248,6 +255,9 @@ describe('stepSimulation', () => {
       producerRemainder: 0,
       workerRemainder: 0,
       nextEventId: 4,
+      totalReceived: 3,
+      archivedDelivered: 0,
+      archivedDeadLetter: 0,
     });
     expect(next.events).toHaveLength(3);
     expect(next.events.every(({ status }) => status === 'queued')).toBe(true);
@@ -373,6 +383,61 @@ describe('stepSimulation', () => {
     };
 
     expect(stepSimulation(inFlight, { type: 'TICK', dtMs: 1_000 })).toBe(inFlight);
+  });
+
+
+  it('retains the latest 100 completed events and archives older status totals', () => {
+    const events = Array.from({ length: 102 }, (_, index) => {
+      const status = index % 2 === 0 ? 'delivered' : 'dead_letter';
+
+      return {
+        id: `evt-${String(index + 1).padStart(3, '0')}`,
+        eventType: 'order.created',
+        status,
+        attempts: 1,
+        retryCount: 0,
+        createdAtMs: index * 1_000,
+        nextAttemptAtMs: null,
+        deliveryCompletesAtMs: null,
+        history: [{ attempt: 1, atMs: index * 1_000, outcome: status === 'delivered' ? 'delivered' as const : 'failed' as const }],
+        payload: { sequence: index + 1 },
+      };
+    });
+    const state: SimulationState = {
+      ...createEmptyState(0, 0),
+      totalReceived: events.length,
+      nextEventId: events.length + 1,
+      events,
+    };
+    const next = stepSimulation(state, { type: 'TICK', dtMs: 1_000 });
+
+    expect(next.events).toHaveLength(100);
+    expect(next.events[0].id).toBe('evt-003');
+    expect(next.totalReceived).toBe(102);
+    expect(next.archivedDelivered).toBe(1);
+    expect(next.archivedDeadLetter).toBe(1);
+  });
+
+  it('keeps only the latest 50 attempts when replaying an event', () => {
+    const history: DeliveryAttempt[] = Array.from({ length: 55 }, (_, index) => ({
+      attempt: index + 1,
+      atMs: index * 1_000,
+      outcome: 'failed',
+    }));
+    const state = createState(60_000, 55, {
+      eventStatus: 'dead_letter',
+      history,
+      retryCount: 4,
+    });
+    const next = stepSimulation(state, {
+      type: 'REPLAY_DEAD_LETTER',
+      eventId: 'evt-1',
+    });
+
+    expect(next.events[0].attempts).toBe(56);
+    expect(next.events[0].history).toHaveLength(50);
+    expect(next.events[0].history[0]).toMatchObject({ attempt: 7, outcome: 'failed' });
+    expect(next.events[0].history.at(-1)).toMatchObject({ attempt: 56, outcome: 'pending' });
   });
 
 });

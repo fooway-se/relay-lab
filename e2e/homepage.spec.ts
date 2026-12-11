@@ -193,3 +193,23 @@ test('explains the simulation boundary and delivery terms', async ({ page }) => 
     'A queue holds events while they wait for workers. Retries make another delivery attempt after a failure. The dead-letter queue (DLQ) holds events after they exhaust retries.',
   );
 });
+
+
+test('summarizes older completed events while preserving totals', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Incoming rate' }).press('End');
+  await page.getByRole('slider', { name: 'Worker capacity' }).press('End');
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  for (let second = 0; second < 15; second += 1) {
+    await page.clock.fastForward(1_000);
+  }
+  await page.getByRole('button', { name: 'Pause simulation' }).click();
+
+  await expect(page.getByLabel('Events received')).toHaveText('123');
+  await expect(page.getByLabel('Delivered events')).toHaveText('112');
+  const eventList = page.getByRole('region', { name: 'Recent events' });
+  await expect(eventList).toContainText('123 total');
+  await expect(eventList).toContainText('12 older events summarized');
+  await expect(eventList.getByRole('listitem')).toHaveCount(8);
+});
